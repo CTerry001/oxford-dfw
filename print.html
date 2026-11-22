@@ -49,13 +49,23 @@
     }
     .map-key .gender { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; display: block; font-weight: 500; }
     .map-key .gender span { margin-right: 2px; }
+    .map-key .chs { display: grid; grid-template-columns: repeat(var(--keycols, 1), auto); column-gap: 10px; }
     .map-key div { display: flex; align-items: center; gap: 6px; padding: 1.5px 0; font-weight: 600; }
     .map-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 
     .chapters {
-      flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.1in;
+      flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 0.1in;
       margin-top: 0.16in; align-content: start;
     }
+    /* Used when the cards don't fit the even grid: three columns, cards stacked in chapter order. */
+    .chapters.stacked { display: flex; align-items: flex-start; }
+    .chapters.stacked .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1in; }
+    .page + .page { break-before: page; }
+    .page.more header { margin-bottom: 0; }
+    .page.more h1 { font-size: 18pt; }
+    .page.more .chapters { margin-top: 0.12in; }
+    .card-area .also { display: block; font-style: italic; color: #8a8f98; margin-top: 1px; }
+    .card.none .card-head { background: #8a8f98; }
     .card { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--paper); }
     .card-head {
       display: flex; align-items: center; justify-content: space-between;
@@ -90,8 +100,8 @@
       display: flex; align-items: center; gap: 0.16in; margin-top: 0.12in;
       padding-top: 0.12in; border-top: 1px solid var(--line);
     }
-    #qr { width: 0.64in; height: 0.64in; flex: none; }
-    #qr img, #qr canvas { width: 100% !important; height: 100% !important; }
+    .qr { width: 0.64in; height: 0.64in; flex: none; }
+    .qr img, .qr canvas { width: 100% !important; height: 100% !important; }
     .foot-main { flex: 1; font-size: 8pt; line-height: 1.45; }
     .foot-main b { font-size: 9.5pt; }
     .foot-main .url { font-weight: 700; color: var(--ink); }
@@ -103,7 +113,7 @@
     <header>
       <div>
         <div class="eyebrow">Oxford House · Texas</div>
-        <h1>Fort Worth Area Chapters</h1>
+        <h1 id="title">Chapters</h1>
       </div>
       <div class="stats">
         <div class="stat"><b id="n-chapters">–</b><span>Chapters</span></div>
@@ -120,16 +130,16 @@
     <section class="chapters" id="chapters"></section>
 
     <footer>
-      <div id="qr"></div>
+      <div class="qr"></div>
       <div class="foot-main">
         <b>Find your chapter online</b><br>
         Search any house or address on the interactive map:<br>
-        <span class="url" id="site-url"></span>
+        <span class="url site-url"></span>
       </div>
       <div class="foot-side">
         Vacancies &amp; house phones: oxfordvacancies.com<br>
         Community-made · not an official Oxford House, Inc. publication<br>
-        <span id="updated"></span>
+        <span class="updated"></span>
       </div>
     </footer>
   </div>
@@ -146,12 +156,27 @@
 
     const { regions } = await fetch('data/regions.json').then(r => r.json());
     const region = regions.find(r => r.id === (params.get('region') || 'fort-worth')) || regions[0];
-    const houses = Geo.parseCsv(await fetch(region.housesCsv).then(r => r.text()))
+    let houses = Geo.parseCsv(await fetch(region.housesCsv).then(r => r.text()))
       .map(h => ({ ...h, pt: [parseFloat(h.lng), parseFloat(h.lat)] }))
       .filter(h => Number.isFinite(h.pt[0]) && Number.isFinite(h.pt[1]));
+    // County views (Dallas / Collin / Denton): keep this county's houses, and note a chapter's houses in other counties.
+    const elsewhere = {};
+    if (region.counties) {
+      const countyOf = await fetch(region.countiesJson).then(r => r.json());
+      const inRegion = h => region.counties.includes(countyOf[h.name]);
+      for (const h of houses.filter(h => !inRegion(h) && h.chapter)) {
+        const k = `${h.chapter}|${countyOf[h.name]}`; elsewhere[k] = (elsewhere[k] || 0) + 1;
+      }
+      houses = houses.filter(inRegion);
+    }
+    const alsoNote = id => Object.entries(elsewhere).filter(([k]) => k.startsWith(id + '|'))
+      .map(([k, n]) => `Also ${n} house${n > 1 ? 's' : ''} in ${k.split('|')[1]} County`).join(' · ');
+    const byName = (a, b) => a.name.localeCompare(b.name);
     const chapters = region.chapters.map(c => ({
-      ...c, houses: houses.filter(h => h.chapter === c.id).sort((a, b) => a.name.localeCompare(b.name)),
+      ...c, houses: houses.filter(h => h.chapter === c.id).sort(byName),
     })).filter(c => c.houses.length);
+    const known = new Set(chapters.map(c => c.id));
+    const noChapter = houses.filter(h => !known.has(h.chapter)).sort(byName);
     const colorOf = id => chapters.find(c => c.id === id)?.color || '#8a8f98';
 
     document.getElementById('n-chapters').textContent = chapters.length;
@@ -159,9 +184,11 @@
     const bedsOf = hs => hs.reduce((n, h) => n + (parseInt(h.beds, 10) || 0), 0);
     const money = n => '$' + n.toLocaleString('en-US');
     document.getElementById('n-beds').textContent = bedsOf(houses);
-    document.getElementById('site-url').textContent = SITE.replace(/^https:\/\//, '').replace(/\/$/, '');
-    document.getElementById('updated').textContent =
-      'Updated ' + new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    // The default region's handout links to the home page; other areas link straight to their view.
+    const link = region.id === regions[0].id ? SITE : `${SITE}?region=${region.id}`;
+    const title = `${region.name}${region.counties ? '' : ' Area'} Chapters`;
+    document.title = title + ' Handout';
+    document.getElementById('title').textContent = title;
 
     // ---- Chapter cards ----
     const tagFor = g => /child/i.test(g) ? ['WC', 'W+C'] : /^w/i.test(g) ? ['W', 'W'] : ['M', 'M'];
@@ -188,14 +215,17 @@
       const cities = [...new Set(c.houses.map(h => cityName(h.city)))];
       return cities.length > 3 ? cities.slice(0, 3).join(' · ') + ' & more' : cities.join(' · ');
     };
-    document.getElementById('chapters').innerHTML = chapters.map(c => `
-      <article class="card">
+    const cards = [...chapters];
+    if (noChapter.length) cards.push({ id: '', none: true, color: '#8a8f98', houses: noChapter });
+    const grid = document.getElementById('chapters');
+    grid.innerHTML = cards.map(c => `
+      <article class="card${c.none ? ' none' : ''}">
         <div class="card-head" style="background:${c.color}">
-          <h2>Chapter ${esc(c.id)}</h2>
-          <span class="counts">${c.houses.length} houses · ${bedsOf(c.houses)} beds${c.duesPerBed
+          <h2>${c.none ? 'No chapter' : `Chapter ${esc(c.id)}`}</h2>
+          <span class="counts">${c.houses.length} house${c.houses.length > 1 ? 's' : ''} · ${bedsOf(c.houses)} beds${c.duesPerBed
             ? `<br>${money(c.duesPerBed)}/bed · Dues <b>${money(c.duesPerBed * bedsOf(c.houses))}</b>` : ''}</span>
         </div>
-        <div class="card-area">${esc(areaOf(c))}</div>
+        <div class="card-area">${esc(areaOf(c))}${alsoNote(c.id) ? `<span class="also">${esc(alsoNote(c.id))}</span>` : ''}</div>
         <ul>${c.houses.map(h => {
           const [cls, label] = tagFor(h.gender);
           const street = shortStreet(h.address);
@@ -220,6 +250,80 @@
         card.querySelectorAll('.name').forEach(e => { e.style.fontSize = pt.toFixed(1) + 'pt'; });
       }
     }
+    // ---- Pages ----
+    // If the cards don't fit under the map in the even grid (e.g. Dallas County), stack them in three
+    // columns in chapter order. Shrink the map a little to keep one page if possible; otherwise carry
+    // the remaining cards onto extra pages.
+    const PX = 96, page1 = document.querySelector('.page'), mapWrap = document.querySelector('.map-wrap');
+    const overflows = el => el.scrollHeight > el.clientHeight + 1;
+    const deficit = grid.scrollHeight - grid.clientHeight;
+    if (deficit > 1 && deficit <= 0.35 * PX) mapWrap.style.height = (mapWrap.offsetHeight - deficit - 2) + 'px';  // just a hair too tall: trim the map
+    else if (overflows(grid)) {
+      grid.style.alignItems = 'start';
+      const cardEls = [...grid.children], gap = 0.1 * PX;
+      const heights = cardEls.map(e => e.getBoundingClientRect().height);
+      // Put cards, in order, into 3 columns no taller than H; returns the columns used.
+      const pack = (from, H) => {
+        const cols = [[]]; let used = 0, i = from;
+        for (; i < cardEls.length; i++) {
+          const need = heights[i] + (cols.at(-1).length ? gap : 0);
+          if (used + need > H && cols.at(-1).length) {
+            if (cols.length === 3) break;
+            cols.push([]); used = 0;
+          }
+          used += heights[i] + (cols.at(-1).length > 0 ? gap : 0); cols.at(-1).push(i);
+        }
+        return { cols, next: i };
+      };
+      const shortest = (from, H) => {  // smallest column height that still fits everything left
+        let lo = Math.max(...heights.slice(from)), hi = H;
+        if (pack(from, hi).next < cardEls.length) return null;
+        while (hi - lo > 1) { const mid = (lo + hi) / 2; pack(from, mid).next === cardEls.length ? hi = mid : lo = mid; }
+        return hi;
+      };
+      const place = (host, cols) => {
+        host.classList.add('stacked'); host.innerHTML = '';
+        for (const c of cols) {
+          const col = document.createElement('div'); col.className = 'col';
+          c.forEach(i => col.appendChild(cardEls[i])); host.appendChild(col);
+        }
+      };
+      const H1 = grid.clientHeight, mapH = mapWrap.offsetHeight, MIN_MAP = 3.0 * PX;
+      const onePage = shortest(0, H1 + (mapH - MIN_MAP));
+      if (onePage !== null) {
+        mapWrap.style.height = Math.min(mapH, mapH - (onePage - H1)) + 'px';
+        place(grid, pack(0, onePage).cols);
+      } else {
+        let { cols, next } = pack(0, H1);
+        place(grid, cols);
+        let n = 2;
+        while (next < cardEls.length) {
+          const pg = page1.cloneNode(true);
+          pg.classList.add('more');
+          pg.querySelector('.map-wrap').remove();
+          pg.querySelector('.stats').remove();
+          pg.querySelector('h1').textContent = `${title} · continued`;
+          pg.querySelector('.qr').innerHTML = '';
+          page1.parentNode.appendChild(pg);
+          const host = pg.querySelector('.chapters'); host.removeAttribute('id'); host.innerHTML = '';
+          const H = shortest(next, host.clientHeight) ?? host.clientHeight;
+          ({ cols, next } = pack(next, H));
+          place(host, cols); n++;
+        }
+      }
+    }
+    // Few houses (e.g. Denton): use the empty space for a bigger map.
+    const used = Math.max(...[...grid.querySelectorAll('.card')].map(c => c.getBoundingClientRect().bottom)) - grid.getBoundingClientRect().top;
+    const spare = grid.clientHeight - used;
+    if (spare > 0.5 * PX) mapWrap.style.height = mapWrap.offsetHeight + Math.min(spare - 0.15 * PX, 2.5 * PX) + 'px';
+    const pages = [...document.querySelectorAll('.page')];
+    pages.forEach((pg, i) => {
+      pg.querySelector('.site-url').textContent = link.replace(/^https:\/\//, '').replace(/\/$/, '');
+      pg.querySelector('.updated').textContent = 'Updated ' + new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+        + (pages.length > 1 ? ` · Page ${i + 1} of ${pages.length}` : '');
+    });
+    document.body.dataset.fit = `pages=${pages.length} overflow=${pages.some(pg => overflows(pg.querySelector('.chapters')) || overflows(pg))}`;
+
     // Record anything still cut off (checked when regenerating the handout).
     document.body.dataset.truncated = [...document.querySelectorAll('.street')]
       .filter(e => e.scrollWidth > e.clientWidth + 0.5).map(e => e.textContent).join(' | ');
@@ -243,21 +347,24 @@
     for (const h of houses) {
       L.marker([h.pt[1], h.pt[0]], { icon: L.divIcon({
         className: '', iconSize: [19, 19], iconAnchor: [9.5, 9.5],
-        html: `<div class="pin" style="background:${colorOf(h.chapter)}">${esc(h.chapter)}</div>`,
+        html: `<div class="pin" style="background:${known.has(h.chapter) ? colorOf(h.chapter) : '#8a8f98'}">${esc(known.has(h.chapter) ? h.chapter : '?')}</div>`,
       }) }).addTo(map);
     }
     map.invalidateSize();
-    map.fitBounds(houses.filter(near).map(h => [h.pt[1], h.pt[0]]), { paddingTopLeft: [110, 20], paddingBottomRight: [20, 20] });
+    map.fitBounds(houses.filter(near).map(h => [h.pt[1], h.pt[0]]), { paddingTopLeft: [chapters.length > 6 ? 190 : 110, 20], paddingBottomRight: [20, 20] });
 
-    document.getElementById('key').innerHTML = chapters.map(c =>
+    const key = document.getElementById('key');
+    key.style.setProperty('--keycols', chapters.length > 6 ? 2 : 1);
+    key.innerHTML = '<div class="chs">' + chapters.map(c =>
       `<div><i style="background:${c.color}"></i>Chapter ${esc(c.id)}</div>`).join('') +
+      (noChapter.length ? `<div><i style="background:#8a8f98"></i>No chapter</div>` : '') + '</div>' +
       `<span class="gender"><span class="tag M">M</span> Men</span>
        <span class="gender" style="border:0;margin:0;padding-top:2px"><span class="tag W">W</span> Women</span>
        <span class="gender" style="border:0;margin:0;padding-top:2px"><span class="tag WC">W+C</span> Women &amp; kids</span>
        <span class="gender"><span class="beds-key">8</span> Beds in house</span>`;
 
     // ---- QR code ----
-    new QRCode(document.getElementById('qr'), { text: SITE, width: 256, height: 256, colorDark: '#1c2230', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    for (const el of document.querySelectorAll('.qr')) new QRCode(el, { text: link, width: 256, height: 256, colorDark: '#1c2230', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
   })();
   </script>
 </body>

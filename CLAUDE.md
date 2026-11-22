@@ -64,6 +64,10 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
   the PDF is exactly 1 page, and the QR decodes (`zbarimg`).
 - Keep it pretty: the owner cares about clean, aligned formatting.
 - Regenerate the handout whenever house data, chapters or addresses change.
+- Any area works: `print.html?region=dallas` → `handouts/dallas-county-chapters.pdf` (2 pages: cards that
+  don't fit under the map move to a "continued" page), `?region=denton` → `handouts/denton-county-chapters.pdf`.
+  County views note a chapter's houses in other counties; houses with no chapter get a gray "No chapter" card;
+  non-default areas' QR codes link to `?region=<id>`. Fort Worth keeps its one-page grid layout.
 
 **Dallas chapter worksheet** (`worksheet.html?region=dallas` → `handouts/dallas-chapter-worksheet.pdf`)
 - A paper form for Dallas leadership: page 1 has a numbered map and instructions, then a numbered house
