@@ -124,7 +124,7 @@
     for (const h of state.houses) {
       const ch = state.chapters.get(h.chapter);
       const color = ch?.info.color || '#777';
-      h.marker = L.marker([h.pt[1], h.pt[0]], { icon: pinIcon(h.chapter, color), title: h.name })
+      h.marker = L.marker([h.pt[1], h.pt[0]], { icon: iconFor(h), title: h.name })
         .bindPopup(popupHtml(h))
         .on('click', () => selectHouse(h, { pan: false }));
       ch?.markers.push(h.marker);
@@ -139,6 +139,7 @@
     if (nearby.length) map.fitBounds(nearby, { padding: [30, 30] });
 
     renderLegend();
+    renderParole();
     const assignedCount = state.houses.filter(h => h.chapter !== UNASSIGNED).length;
     $('area-note').textContent = state.usesBoundaries
       ? 'Shaded areas are official chapter boundaries.'
@@ -158,10 +159,11 @@
       : { stroke: false, fillColor: info.color, fillOpacity: 0.22 };
   }
 
-  function pinIcon(chapter, color, selected = false) {
+  function pinIcon(chapter, color, selected = false, paroleOpen = false) {
     return L.divIcon({
       className: '',
-      html: `<div class="pin${selected ? ' selected' : ''}" style="background:${color}">${esc(chapter)}</div>`,
+      html: `<div class="pin${selected ? ' selected' : ''}" style="background:${color}">${esc(chapter)}${
+        paroleOpen ? '<span class="parole-dot" title="Open parole spot">P</span>' : ''}</div>`,
       iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12],
     });
   }
@@ -172,7 +174,40 @@
     return `<strong>${esc(h.name)}</strong><br>${esc(addr)}<br>
       <span style="color:${ch?.info.color};font-weight:700">${esc(ch?.info.name || 'Chapter ' + h.chapter)}</span>
       ${h.gender ? ' · ' + esc(h.gender) : ''}${h.beds ? ' · ' + esc(h.beds) + ' beds' : ''}
+      ${paroleLine(h)}
       ${h.phone ? `<br>House phone: <a href="tel:${esc(h.phone)}">${esc(h.phone)}</a>` : ''}`;
+  }
+
+  function paroleLine(h) {
+    const p = Geo.parole(h);
+    return p ? `<br><span class="parole ${p.open ? 'open' : 'taken'}">${esc(p.label)}</span> <small>(checked ${esc(p.when)})</small>` : '';
+  }
+  function paroleOpen(h) { return (Geo.parole(h)?.open || 0) > 0; }
+  function iconFor(h, selected = false) {
+    return pinIcon(h.chapter, state.chapters.get(h.chapter)?.info.color || '#777', selected, paroleOpen(h));
+  }
+
+  // Sidebar box: open parole spots in this area, with a switch to show only those houses.
+  function renderParole() {
+    const box = $('parole-box');
+    const checked = state.houses.map(h => Geo.parole(h)).filter(Boolean);
+    box.hidden = !checked.length;
+    if (!checked.length) { state.paroleOnly = false; return; }
+    const spots = checked.reduce((n, p) => n + p.open, 0);
+    const houses = state.houses.filter(paroleOpen).length;
+    const latest = new Date(Math.max(...checked.map(p => p.checked)));
+    box.innerHTML = `<h2>Parole spots</h2>
+      <p class="parole-sum"><strong>${spots}</strong> open parole spot${spots === 1 ? '' : 's'} in ${houses} house${houses === 1 ? '' : 's'}</p>
+      <label class="parole-only"><input type="checkbox" id="parole-only" ${state.paroleOnly ? 'checked' : ''}> Show only houses with an open spot</label>
+      <p class="note">Checked by phone, latest ${esc(latest.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}. Call the house to confirm.</p>`;
+    $('parole-only').addEventListener('change', e => { state.paroleOnly = e.target.checked; applyParoleFilter(); });
+    applyParoleFilter();
+  }
+  function applyParoleFilter() {
+    for (const h of state.houses) {
+      const show = state.chapters.get(h.chapter)?.visible !== false && (!state.paroleOnly || paroleOpen(h));
+      show ? state.layerGroup.addLayer(h.marker) : state.layerGroup.removeLayer(h.marker);
+    }
   }
 
   function renderLegend() {
@@ -215,6 +250,7 @@
     ch.visible = visible;
     const layers = [ch.layer, ch.label, ...ch.markers].filter(Boolean);
     layers.forEach(l => visible ? state.layerGroup.addLayer(l) : state.layerGroup.removeLayer(l));
+    if (state.paroleOnly) applyParoleFilter();
   }
 
   function highlightChapter(id) {
@@ -239,7 +275,7 @@
   function selectHouse(h, { pan = true } = {}) {
     if (state.selected && state.selected !== h) {
       const prev = state.selected;
-      prev.marker.setIcon(pinIcon(prev.chapter, state.chapters.get(prev.chapter)?.info.color || '#777'));
+      prev.marker.setIcon(iconFor(prev));
     }
     state.selected = h;
     const ch = state.chapters.get(h.chapter);
@@ -247,7 +283,7 @@
       setChapterVisible(h.chapter, true);
       renderLegend();
     }
-    h.marker.setIcon(pinIcon(h.chapter, ch?.info.color || '#777', true));
+    h.marker.setIcon(iconFor(h, true));
     highlightChapter(h.chapter);
     if (pan) map.setView(h.marker.getLatLng(), Math.max(map.getZoom(), 14));
     h.marker.openPopup();
@@ -256,6 +292,7 @@
       title: h.name,
       chapter: ch?.info.name || `Chapter ${h.chapter}`,
       meta: [[h.address, h.city].filter(Boolean).join(', '), h.gender, h.beds && `${h.beds} beds`].filter(Boolean).join(' · '),
+      note: Geo.parole(h) && `${Geo.parole(h).label} (checked ${Geo.parole(h).when})`,
     });
     const url = new URL(location.href);
     url.searchParams.set('region', state.region.id);

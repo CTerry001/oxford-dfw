@@ -6,7 +6,7 @@ Usage:
 
 - Writes name, address, city, state, zip, gender, beds (the site's capacity), house phone, lat, lng.
 - Fixes listed in data/corrections.csv (wrong addresses etc. in the source) are re-applied.
-- If the CSV already exists, chapter numbers you've entered are KEPT (matched by
+- If the CSV already exists, chapter numbers (and parole-spot answers) you've entered are KEPT (matched by
   house name + street address), and any extra houses you added by hand are kept too.
 - Contact-person names and personal cell numbers are deliberately not imported.
 """
@@ -18,7 +18,8 @@ import sys
 import urllib.parse
 import urllib.request
 
-FIELDS = ["name", "address", "city", "state", "zip", "chapter", "gender", "beds", "phone", "lat", "lng"]
+FIELDS = ["name", "address", "city", "state", "zip", "chapter", "gender", "beds", "phone", "lat", "lng",
+          "parole", "parole_date"]  # parole columns come from the owner's weekly calls (scripts/apply_parole.py)
 GENDER = {"M": "Men", "W": "Women", "WC": "Women & Children", "MC": "Men & Children"}
 
 
@@ -76,7 +77,8 @@ def main(path, counties):
         apply_corrections(row, corrections)
         k = key(row["name"], row["address"])
         if k in old:
-            row["chapter"] = old[k].get("chapter", "")
+            for f in ("chapter", "parole", "parole_date"):
+                row[f] = old[k].get(f, "")
         seen.add(k)
         rows.append(row)
 

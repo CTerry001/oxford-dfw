@@ -51,7 +51,8 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - Record every fix in `data/corrections.csv`. `scripts/import_oxfordvacancies.py` re-applies
   them on every re-import, so never hand-edit an address without also adding a correction row.
 - Import only house name, address, gender, **house** phone and coordinates. Do not import contact
-  people's names or personal cell numbers.
+  people's names or personal cell numbers **into this public repo or the site**. (The owner's private
+  parole call sheet in Google Drive does hold contact names and numbers; see below. Keep it that way.)
 
 **Printable handout** (`print.html` → `handouts/fort-worth-chapters.pdf` + `.png`)
 - One US Letter page: header, map of the whole region, then one card per chapter listing its houses,
@@ -83,6 +84,22 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - Pushing to GitHub publishes publicly. Ask before pushing unless they've said to push.
 - Keep it free: GitHub Pages, OpenStreetMap tiles, no paid APIs. Prefer privacy-friendly choices,
   because visitors are people in recovery (no tracking cookies, no IP-geolocation services).
+
+**Parole spots** (owner's request, 2026-11-27)
+- Every house has 1 parole spot except **Downey**, which can have more. Open beds on oxfordvacancies.com
+  are not parole spots (a house can have open beds while its parole spot is taken).
+- The owner calls each Fort Worth house weekly using a private Google Sheet, "Fort Worth Parole Spot Calls"
+  (link in Claude's memory, never in this repo). It has contact names/phones from oxfordvacancies.com, because
+  house phones go unanswered. Columns J (Open / Taken / No answer), K (count, Downey only), M (date called).
+- To publish a week's calls: read the sheet's Calls tab, save it as CSV (outside the repo), then
+  `python3 scripts/apply_parole.py calls.csv data/fort-worth/houses.csv`. That writes only `parole`
+  (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD). "No answer" keeps the old answer.
+- The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): green "P" on the pin,
+  a line in the popup, and a sidebar box with a "show only open" switch. Nothing shows when there's no data.
+- Weekly flyer: `print.html?parole=1` → `handouts/fort-worth-parole-spots.pdf` (only open spots get a badge).
+- CSV column names must be lowercase-safe: `Geo.parseCsv` lowercases headers.
+- Texting houses automatically (Twilio etc.) was discussed, not set up: ~$8–10/month plus ~$20 setup, needs
+  each house's OK to receive texts, and something to read replies.
 
 ## Open items (decided against or still pending)
 - Region by visitor IP: decided against (inaccurate at Fort Worth vs. Dallas distance, privacy cost).

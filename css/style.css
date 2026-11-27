@@ -104,6 +104,22 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 }
 .chapter-label::before { display: none; }
 
+.pin { position: relative; }
+.parole-dot {
+  position: absolute; top: -7px; right: -8px; width: 15px; height: 15px; border-radius: 50%;
+  background: #1e8e3e; color: #fff; font-size: 9px; font-weight: 800; line-height: 15px; text-align: center;
+  border: 1.5px solid #fff;
+}
+.parole { font-weight: 700; }
+.parole.open { color: #1e8e3e; }
+.parole.taken { color: #8a8f98; }
+.parole-box { border: 1px solid #b7e0c0; background: #effaf1; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+.parole-box h2 { color: #1e6b33; }
+.parole-sum { margin: 0 0 6px; font-size: 14px; }
+.parole-sum strong { color: #1e8e3e; font-size: 17px; }
+.parole-only { display: flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+.parole-box .note { margin-top: 6px; }
+
 @media (max-width: 720px) {
   .layout { flex-direction: column; }
   .sidebar { width: auto; max-height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }

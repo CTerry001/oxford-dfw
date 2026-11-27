@@ -92,6 +92,16 @@
     .card-head .counts b { font-weight: 800; }
     .map-key .beds-key { font-weight: 700; font-family: 'Inter Tight', Inter, sans-serif; margin-right: 3px; }
     .tag { font-size: 5.7pt; font-weight: 700; padding: 1px 3px; border-radius: 4px; letter-spacing: .02em; }
+    /* Weekly parole flyer (print.html?parole=1) */
+    .pbadge { font-size: 5.3pt; font-weight: 800; padding: 1px 2px; border-radius: 4px; letter-spacing: .03em; white-space: nowrap; }
+    .pbadge.open { background: #1e8e3e; color: #fff; }
+    .pbadge.taken { background: #eef0f3; color: #8a8f98; font-weight: 600; }
+    .pbadge.unknown { color: #b0b5bd; font-weight: 600; }
+    li.p-open > span { background: #e9f7ec; }
+    li.p-open .name { color: #145c2a; }
+    .pin.faded { opacity: .35; }
+    .pin.p-open { box-shadow: 0 0 0 2.5px #1e8e3e, 0 1px 3px rgba(0,0,0,.35); }
+    .stat.parole b { color: #1e8e3e; }
     .tag.M { background: #e8eef9; color: #2c4f8f; }
     .tag.W { background: #fbe9ef; color: #9b2c55; }
     .tag.WC { background: #f6ecfb; color: #6d2f8f; }
@@ -116,6 +126,7 @@
         <h1 id="title">Chapters</h1>
       </div>
       <div class="stats">
+        <div class="stat parole" id="s-parole" hidden><b id="n-parole">–</b><span>Parole spots open</span></div>
         <div class="stat"><b id="n-chapters">–</b><span>Chapters</span></div>
         <div class="stat"><b id="n-houses">–</b><span>Houses</span></div>
         <div class="stat"><b id="n-beds">–</b><span>Beds</span></div>
@@ -186,7 +197,26 @@
     document.getElementById('n-beds').textContent = bedsOf(houses);
     // The default region's handout links to the home page; other areas link straight to their view.
     const link = region.id === regions[0].id ? SITE : `${SITE}?region=${region.id}`;
-    const title = `${region.name}${region.counties ? '' : ' Area'} Chapters`;
+    // ?parole=1: the weekly parole flyer. Same layout, plus each house's parole spot from the calls.
+    const PAROLE = params.has('parole');
+    const pOf = h => Geo.parole(h);
+    const pOpen = h => (pOf(h)?.open || 0) > 0;
+    const spotsOf = hs => hs.reduce((n, h) => n + (pOf(h)?.open || 0), 0);
+    const title = PAROLE ? `${region.name} Parole Spots`
+                         : `${region.name}${region.counties ? '' : ' Area'} Chapters`;
+    if (PAROLE) {
+      const checked = houses.map(pOf).filter(Boolean);
+      document.getElementById('s-parole').hidden = false;
+      for (const id of ['n-chapters', 'n-beds']) document.getElementById(id).parentElement.hidden = true;
+      document.getElementById('n-parole').textContent = spotsOf(houses);
+      if (checked.length) {
+        const latest = new Date(Math.max(...checked.map(p => p.checked)));
+        document.querySelector('.eyebrow').textContent =
+          'Oxford House · Checked by phone ' + latest.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      document.querySelector('.foot-main').innerHTML =
+        '<b>Parole spots change every week</b><br>Call the house to confirm before going.<br>Each house has 1 parole spot; Downey has more. Map: <span class="url site-url"></span>';
+    }
     document.title = title + ' Handout';
     document.getElementById('title').textContent = title;
 
@@ -222,17 +252,21 @@
       <article class="card${c.none ? ' none' : ''}">
         <div class="card-head" style="background:${c.color}">
           <h2>${c.none ? 'No chapter' : `Chapter ${esc(c.id)}`}</h2>
-          <span class="counts">${c.houses.length} house${c.houses.length > 1 ? 's' : ''} · ${bedsOf(c.houses)} beds${c.duesPerBed
-            ? `<br>${money(c.duesPerBed)}/bed · Dues <b>${money(c.duesPerBed * bedsOf(c.houses))}</b>` : ''}</span>
+          <span class="counts">${c.houses.length} house${c.houses.length > 1 ? 's' : ''} · ${bedsOf(c.houses)} beds${PAROLE
+            ? `<br>Parole spots open: <b>${spotsOf(c.houses)}</b>`
+            : c.duesPerBed ? `<br>${money(c.duesPerBed)}/bed · Dues <b>${money(c.duesPerBed * bedsOf(c.houses))}</b>` : ''}</span>
         </div>
         <div class="card-area">${esc(areaOf(c))}${alsoNote(c.id) ? `<span class="also">${esc(alsoNote(c.id))}</span>` : ''}</div>
         <ul>${c.houses.map(h => {
           const [cls, label] = tagFor(h.gender);
           const street = shortStreet(h.address);
-          return `<li><span class="name">${esc(h.name)}</span>
+          const p = pOf(h);
+          // Only open spots get a badge; taken or not reached stays blank to keep the lines short.
+          const badge = PAROLE && p?.open ? `<span class="pbadge open">${p.open > 1 ? p.open + ' OPEN' : 'OPEN'}</span>` : '';
+          return `<li${PAROLE && pOpen(h) ? ' class="p-open"' : ''}><span class="name">${esc(h.name)}</span>
             <span class="street" title="${esc(street)}">${esc(street)}</span>
             <span class="zip">${esc(h.zip)}</span>
-            <span class="tag-cell"><span class="beds">${esc(h.beds)}</span><span class="tag ${cls}">${label}</span></span></li>`;
+            <span class="tag-cell">${badge}${PAROLE ? '' : `<span class="beds">${esc(h.beds)}</span>`}<span class="tag ${cls}">${label}</span></span></li>`;
         }).join('')}</ul>
       </article>`).join('');
     // Fit check: if a card has a street that doesn't fit, shrink that card's street/ZIP
@@ -241,12 +275,12 @@
     for (const card of document.querySelectorAll('.card')) {
       const cells = [...card.querySelectorAll('.street, .zip')];
       const overflowing = () => [...card.querySelectorAll('.street')].some(e => e.scrollWidth > e.clientWidth + 0.5);
-      for (let pt = 7.0; overflowing() && pt >= 6.3; pt -= 0.1) {
+      for (let pt = 7.0; overflowing() && pt >= (PAROLE ? 6.0 : 6.3); pt -= 0.1) {
         cells.forEach(e => { e.style.fontSize = (e.classList.contains('zip') ? pt - 0.4 : pt).toFixed(1) + 'pt'; });
       }
       // Still too wide (e.g. a long house name): tighten the column gaps, then the names a little.
       if (overflowing()) card.querySelector('ul').style.columnGap = '3px';
-      for (let pt = 7.0; overflowing() && pt >= 6.3; pt -= 0.1) {
+      for (let pt = 7.0; overflowing() && pt >= (PAROLE ? 6.0 : 6.3); pt -= 0.1) {
         card.querySelectorAll('.name').forEach(e => { e.style.fontSize = pt.toFixed(1) + 'pt'; });
       }
     }
@@ -347,7 +381,7 @@
     for (const h of houses) {
       L.marker([h.pt[1], h.pt[0]], { icon: L.divIcon({
         className: '', iconSize: [19, 19], iconAnchor: [9.5, 9.5],
-        html: `<div class="pin" style="background:${known.has(h.chapter) ? colorOf(h.chapter) : '#8a8f98'}">${esc(known.has(h.chapter) ? h.chapter : '?')}</div>`,
+        html: `<div class="pin${PAROLE ? (pOpen(h) ? ' p-open' : ' faded') : ''}" style="background:${known.has(h.chapter) ? colorOf(h.chapter) : '#8a8f98'}">${esc(known.has(h.chapter) ? h.chapter : '?')}</div>`,
       }) }).addTo(map);
     }
     map.invalidateSize();
@@ -361,7 +395,9 @@
       `<span class="gender"><span class="tag M">M</span> Men</span>
        <span class="gender" style="border:0;margin:0;padding-top:2px"><span class="tag W">W</span> Women</span>
        <span class="gender" style="border:0;margin:0;padding-top:2px"><span class="tag WC">W+C</span> Women &amp; kids</span>
-       <span class="gender"><span class="beds-key">8</span> Beds in house</span>`;
+       ${PAROLE ? '' : '<span class="gender"><span class="beds-key">8</span> Beds in house</span>'}` + (PAROLE
+       ? `<span class="gender"><span class="pbadge open">OPEN</span> Parole spot open</span>
+          <span class="gender" style="border:0;margin:0;padding-top:2px;color:var(--muted)">No badge: taken or not reached</span>` : '');
 
     // ---- QR code ----
     for (const el of document.querySelectorAll('.qr')) new QRCode(el, { text: link, width: 256, height: 256, colorDark: '#1c2230', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
