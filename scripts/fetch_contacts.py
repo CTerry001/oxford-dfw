@@ -2,7 +2,7 @@
 """Get this week's contact numbers for every house in a region, fresh from oxfordvacancies.com.
 
 Usage:
-    python3 scripts/fetch_contacts.py data/fort-worth/houses.csv private/fort-worth-contacts.csv
+    python3 scripts/fetch_contacts.py data/fort-worth/houses.csv private/fort-worth-contacts.csv [data/fort-worth/contact-phones.csv]
 
 Houses change their contact person and number from week to week, so run this right before texting
 or calling. It writes one row per house in houses.csv:
@@ -11,6 +11,10 @@ and prints every number that changed since the last run, plus houses it couldn't
 
 The output holds people's names and personal cell numbers: it must stay OUT of the public repo.
 The private/ folder is git-ignored for this reason.
+
+The optional third file is PUBLIC (it's committed and shown on oxfordchapters.com/fw-parole/): just
+house name + the contact phone, the same number oxfordvacancies.com lists publicly (owner's decision,
+2026-12-03). No contact names, no notes.
 """
 import csv
 import os
@@ -24,7 +28,7 @@ FIELDS = ["name", "contact_name", "contact_phone", "contact_notes", "house_phone
 norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
-def main(houses_path, out_path):
+def main(houses_path, out_path, public_path=None):
     with open(houses_path, newline="", encoding="utf-8") as f:
         houses = list(csv.DictReader(f))
     source = fetch_state()
@@ -62,6 +66,12 @@ def main(houses_path, out_path):
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(rows)
+    if public_path:
+        with open(public_path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["name", "contact_phone"])
+            w.writerows([r["name"], r.get("contact_phone", "")] for r in rows)
+        print(f"Public contact phones (numbers only) written to {public_path}")
     no_phone = [r["name"] for r in rows if r["name"] not in missing and not r.get("contact_phone")]
     print(f"{len(rows) - len(missing)} of {len(rows)} houses' contacts written to {out_path}")
     print(f"{len(changes)} contact changes since the last run" if old else "(first run: nothing to compare)")
@@ -79,6 +89,6 @@ def main(houses_path, out_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:])

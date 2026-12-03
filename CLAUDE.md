@@ -51,8 +51,10 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - Record every fix in `data/corrections.csv`. `scripts/import_oxfordvacancies.py` re-applies
   them on every re-import, so never hand-edit an address without also adding a correction row.
 - Import only house name, address, gender, **house** phone and coordinates. Do not import contact
-  people's names or personal cell numbers **into this public repo or the site**. (The owner's private
-  parole call sheet in Google Drive does hold contact names and numbers; see below. Keep it that way.)
+  people's names or personal cell numbers **into this public repo or the site**. One exception, by the
+  owner's decision (2026-12-03): `data/fort-worth/contact-phones.csv` (house name + the contact number that
+  oxfordvacancies.com lists publicly, no names) for the parole page. The owner's private call sheet holds
+  contact names and numbers; keep those private.
 
 **Printable handout** (`print.html` → `handouts/fort-worth-chapters.pdf` + `.png`)
 - One US Letter page: header, map of the whole region, then one card per chapter listing its houses,
@@ -102,7 +104,7 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - Texting consent: all Fort Worth and Burleson houses agreed at a local meeting (reported 2026-12-03).
   Big Bend (Wichita Falls) and any new house: ask first.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
-  private/fort-worth-contacts.csv`, then copy the fresh contacts into the sheet. `private/` is git-ignored;
+  private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv`, then copy the fresh contacts into the sheet. `private/` is git-ignored;
   contact names and cell numbers must never be committed.
 - To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
   `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
@@ -112,8 +114,10 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
   Nothing shows when there's no data.
 - **Web page `oxfordchapters.com/fw-parole/`** (`fw-parole/index.html`, owner's request 2026-12-03): only houses
   with an open spot, with address, Call and Directions buttons, a Men/Women filter and a map folded away.
-  It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. It shows **house phones only**
-  (public-site rule); contact cell numbers stay on the private flyer.
+  It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. Its phone number is each house's
+  **contact phone** from `data/fort-worth/contact-phones.csv` (owner's decision 2026-12-03: show the same contact
+  number oxfordvacancies.com lists publicly, refreshed weekly). That file holds house name + number only, never
+  contact names or notes. Refresh it with the third argument of `scripts/fetch_contacts.py` before each publish.
 - Weekly flyer for the community: `parole.html` → `private/fort-worth-open-parole-spots-<date>.pdf` (also
   copied to ~/Downloads). Only houses with an open spot, each with address and contact phone (read from
   `private/`; falls back to the house phone). Because of the contact numbers, the PDF stays out of the repo.

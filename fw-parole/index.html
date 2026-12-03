@@ -83,7 +83,7 @@
       <summary>How this list works</summary>
       <div class="fine">
         <p>Every week each house is asked whether its parole spot is open. Each house has 1 parole spot; Downey can have more. A house can have open beds while its parole spot is taken.</p>
-        <p>Spots fill fast. <strong>Call the house to confirm before you go.</strong> More contact details and open beds are on <a href="https://oxfordvacancies.com" rel="noopener">oxfordvacancies.com</a>.</p>
+        <p>Spots fill fast. <strong>Call or text the house to confirm before you go.</strong> The number shown is the house's contact person this week, as listed on oxfordvacancies.com. Open beds are on <a href="https://oxfordvacancies.com" rel="noopener">oxfordvacancies.com</a>.</p>
         <p>Community-made. Not an official Oxford House, Inc. site. No tracking or cookies.</p>
       </div>
     </details>
@@ -96,6 +96,13 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const houses = Geo.parseCsv(await fetch('../data/fort-worth/houses.csv').then(r => r.text()));
+    // This week's contact number per house (the one oxfordvacancies.com lists; answered far more often
+    // than the house phone). Refreshed weekly by scripts/fetch_contacts.py. Falls back to the house phone.
+    const contact = {};
+    try {
+      const r = await fetch('../data/fort-worth/contact-phones.csv');
+      if (r.ok) for (const c of Geo.parseCsv(await r.text())) if (c.contact_phone) contact[c.name] = c.contact_phone;
+    } catch (e) { /* no file: house phones */ }
     const fmt = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     const checked = houses.map(h => Geo.parole(h)).filter(Boolean);
     const cityName = c => c === 'Watagua' ? 'Watauga' : c;
@@ -124,13 +131,14 @@
     const mapsUrl = h => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${h.address}, ${h.city}, TX ${h.zip}`);
     $('list').innerHTML = open.map(h => {
       const [cls, label] = tagFor(h.gender);
+      const phone = contact[h.name] || h.phone;
       return `<li class="house" data-g="${cls === 'M' ? 'M' : 'W'}">
         <div class="top"><h2>${esc(h.name)}</h2><span class="tag ${cls}">${label}</span>
           <span class="spots">${h.p.open > 1 ? h.p.open + ' spots open' : '1 spot open'}</span></div>
         <a class="addr" href="${mapsUrl(h)}" target="_blank" rel="noopener">${esc(h.address)}, ${esc(cityName(h.city))} ${esc(h.zip)}</a>
         <div class="actions">
-          ${h.phone ? `<a class="btn primary" href="tel:${esc(h.phone.replace(/[^\d+]/g, ''))}">${phoneIcon}Call ${esc(h.phone)}</a>` : ''}
-          <a class="btn" href="${mapsUrl(h)}" target="_blank" rel="noopener">Directions</a>
+          ${phone ? `<a class="btn primary" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${phoneIcon}Call or text ${esc(phone)}</a>` : ''}
+          <a class="btn" href="${mapsUrl(h)}" target="_blank" rel="noopener">Map</a>
         </div>
         ${+h.p.checked !== +latest ? `<span class="meta">Checked ${esc(h.p.when)}</span>` : ''}
       </li>`;
@@ -157,7 +165,7 @@
         L.marker(ll, { title: h.name, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
           html: `<div class="pin open">${h.p.open > 1 ? h.p.open : 'P'}</div>` }) })
           .bindPopup(`<strong>${esc(h.name)}</strong><br><span class="popup-meta">${esc(h.address)}, ${esc(cityName(h.city))}</span>${
-            h.phone ? `<br><a href="tel:${esc(h.phone)}">${esc(h.phone)}</a>` : ''}`).addTo(map);
+            (contact[h.name] || h.phone) ? `<br><a href="tel:${esc(contact[h.name] || h.phone)}">${esc(contact[h.name] || h.phone)}</a>` : ''}`).addTo(map);
         return ll;
       });
       // Stay zoomed on the Fort Worth area; far-off houses (Wichita Falls) are still in the list.
