@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Parole Spots Flyer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <!--
+    Weekly flyer: only the houses with an open parole spot, with address and phone.
+    parole.html?region=fort-worth  (default). Spots come from the parole/parole_date columns
+    (scripts/apply_parole.py). Phone: the house's contact number from private/<region>-contacts.csv
+    (scripts/fetch_contacts.py; git-ignored, so only exists on this computer), else the house phone.
+  -->
+  <style>
+    @page { size: letter; margin: 0; }
+    :root { --ink: #1c2230; --muted: #667085; --line: #e6e8ec; --green: #1e8e3e; --green-dark: #145c2a; --green-wash: #eef8f0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #fff; }
+    body { font-family: Inter, system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { width: 8.5in; height: 10.99in; margin: 0 auto; padding: 0.38in 0.36in 0.3in; display: flex; flex-direction: column; overflow: hidden; }
+
+    header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 0.14in; }
+    .eyebrow { font-size: 8.5pt; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    h1 { font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 28pt; line-height: 1.05; margin: 2px 0 0; letter-spacing: -.01em; }
+    h1 em { font-style: normal; color: var(--green); }
+    .stats { display: flex; gap: 0.24in; text-align: right; }
+    .stat b { display: block; font-family: Fraunces, Georgia, serif; font-size: 22pt; line-height: 1; }
+    .stat.spots b { color: var(--green); }
+    .stat span { font-size: 7.5pt; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+    .map-wrap { position: relative; flex: none; height: 3.6in; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    #map { position: absolute; inset: 0; background: #f2f2ef; }
+    .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(.82); opacity: .8; }
+    .leaflet-control-attribution { font-size: 6pt !important; background: rgba(255,255,255,.8) !important; }
+    .pin { width: 21px; height: 21px; border-radius: 50%; background: var(--green); color: #fff; border: 2px solid #fff;
+      font: 800 8pt/1 Inter, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+
+    .list { flex: 1; min-height: 0; margin-top: 0.16in; display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr);
+      grid-auto-rows: max-content; gap: 0.1in 0.14in; align-content: start; }
+    .house { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; padding: 8px 10px 8px 8px;
+      border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: #fff; break-inside: avoid; }
+    .num { grid-row: span 3; width: 21px; height: 21px; border-radius: 50%; background: var(--green); color: #fff;
+      font: 800 8pt/21px Inter, sans-serif; text-align: center; margin-top: 1px; }
+    .top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .name { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 12.5pt; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tag { font-size: 6.5pt; font-weight: 700; padding: 1px 4px; border-radius: 4px; letter-spacing: .02em; white-space: nowrap; }
+    .tag.M { background: #e8eef9; color: #2c4f8f; }
+    .tag.W { background: #fbe9ef; color: #9b2c55; }
+    .tag.WC { background: #f6ecfb; color: #6d2f8f; }
+    .spots { margin-left: auto; font-size: 6.8pt; font-weight: 800; color: var(--green-dark); background: var(--green-wash);
+      padding: 1px 5px; border-radius: 4px; white-space: nowrap; letter-spacing: .02em; }
+    .addr { font: 500 8.6pt/1.35 'Inter Tight', Inter, sans-serif; color: #3d4555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .phone { font: 700 11pt/1.3 Inter, sans-serif; margin-top: 1px; white-space: nowrap; }
+    .phone small { font: 500 7pt Inter, sans-serif; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+    /* Many open spots: one-line cards (name + phone on top, address below). */
+    .compact { gap: 0.07in 0.14in; }
+    .compact .house { grid-template-columns: auto minmax(0, 1fr) auto; padding: 4px 8px 4px 6px; column-gap: 7px; border-left-width: 3px; }
+    .compact .num { grid-row: span 2; width: 17px; height: 17px; font-size: 7pt; line-height: 17px; }
+    .compact .name { font-size: 10pt; }
+    .compact .spots { margin-left: 2px; }
+    .compact .phone { grid-column: 3; grid-row: 1; font-size: 9.6pt; margin: 0; align-self: baseline; }
+    .compact .addr { grid-column: 2 / 4; grid-row: 2; font-size: 7.6pt; margin-top: 0; }
+
+    .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+    .empty b { font-family: Fraunces, Georgia, serif; font-size: 20pt; color: var(--ink); margin-bottom: 6px; }
+
+    footer { display: flex; align-items: center; gap: 0.16in; margin-top: 0.12in; padding-top: 0.12in; border-top: 1px solid var(--line); }
+    .qr { width: 0.64in; height: 0.64in; flex: none; }
+    .qr img, .qr canvas { width: 100% !important; height: 100% !important; }
+    .foot-main { flex: 1; font-size: 8pt; line-height: 1.45; }
+    .foot-main b { font-size: 9.5pt; }
+    .foot-main .url { font-weight: 700; }
+    .foot-side { font-size: 6.5pt; color: var(--muted); text-align: right; line-height: 1.45; max-width: 3.1in; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <div class="eyebrow" id="eyebrow">Oxford House</div>
+        <h1 id="title">Open <em>Parole Spots</em></h1>
+      </div>
+      <div class="stats">
+        <div class="stat spots"><b id="n-spots">–</b><span>Spots open</span></div>
+        <div class="stat"><b id="n-houses">–</b><span>Houses</span></div>
+      </div>
+    </header>
+    <div class="map-wrap"><div id="map"></div></div>
+    <section class="list" id="list"></section>
+    <footer>
+      <div class="qr"></div>
+      <div class="foot-main">
+        <b>Spots change every week. Call or text before going.</b><br>
+        Each house has 1 parole spot (Downey can have more).<br>
+        All houses &amp; chapters: <span class="url" id="site-url"></span>
+      </div>
+      <div class="foot-side">
+        <span id="checked"></span><br>
+        Community-made · not an official Oxford House, Inc. publication<br>
+        Beds &amp; vacancies: oxfordvacancies.com
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/geo.js"></script>
+  <script>
+  (async () => {
+    const SITE = 'https://oxfordchapters.com/';
+    const PX = 96;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const params = new URLSearchParams(location.search);
+    const { regions } = await fetch('data/regions.json').then(r => r.json());
+    const region = regions.find(r => r.id === (params.get('region') || 'fort-worth')) || regions[0];
+    const houses = Geo.parseCsv(await fetch(region.housesCsv).then(r => r.text()));
+
+    // Contact numbers (answered far more often than house phones). Private file, local only.
+    let contacts = {};
+    try {
+      const r = await fetch(`private/${region.id}-contacts.csv`);
+      if (r.ok) for (const c of Geo.parseCsv(await r.text())) contacts[c.name] = c;
+    } catch (e) { /* not on this computer: fall back to house phones */ }
+    document.body.dataset.phones = Object.keys(contacts).length ? 'contact' : 'house';
+
+    const cityName = c => c === 'Watagua' ? 'Watauga' : c;
+    const open = houses.map(h => ({ ...h, p: Geo.parole(h), lat: +h.lat, lng: +h.lng }))
+      .filter(h => h.p && h.p.open > 0)
+      .sort((a, b) => cityName(a.city).localeCompare(cityName(b.city)) || a.name.localeCompare(b.name));
+    const checked = houses.map(h => Geo.parole(h)).filter(Boolean);
+    const latest = checked.length ? new Date(Math.max(...checked.map(p => p.checked))) : null;
+    const fmt = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+    const area = region.id === 'fort-worth' ? 'Fort Worth & Burleson' : region.name;
+    document.getElementById('eyebrow').textContent = `Oxford House · ${area}` + (latest ? ` · Updated ${fmt(latest)}` : '');
+    document.getElementById('n-spots').textContent = open.reduce((n, h) => n + h.p.open, 0);
+    document.getElementById('n-houses').textContent = open.length;
+    document.getElementById('checked').textContent = latest ? `Checked with each house by phone/text, ${fmt(latest)}` : 'Not checked yet';
+    document.title = `${area} Open Parole Spots`;
+    const link = region.id === regions[0].id ? SITE : `${SITE}?region=${region.id}`;
+    document.getElementById('site-url').textContent = link.replace(/^https:\/\//, '').replace(/\/$/, '');
+
+    const tagFor = g => /child/i.test(g) ? ['WC', 'W+C'] : /^w/i.test(g) ? ['W', 'W'] : ['M', 'M'];
+    const ABBR = { drive: 'Dr', road: 'Rd', lane: 'Ln', street: 'St', avenue: 'Ave', court: 'Ct', circle: 'Cir', trail: 'Trl',
+      terrace: 'Ter', place: 'Pl', boulevard: 'Blvd', parkway: 'Pkwy', highway: 'Hwy', north: 'N', south: 'S', east: 'E', west: 'W',
+      northeast: 'NE', northwest: 'NW', southeast: 'SE', southwest: 'SW' };
+    const DIR = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW']);
+    const shortStreet = s => {
+      const w = s.replace(/\./g, '').split(/\s+/);
+      const ab = i => { const a = ABBR[w[i]?.toLowerCase()]; if (a) w[i] = a; };
+      const isDir = i => DIR.has(ABBR[w[i]?.toLowerCase()] || w[i]);
+      if (w.length > 2 && isDir(1)) ab(1);
+      let last = w.length - 1;
+      if (last > 2 && isDir(last)) { ab(last); last--; }
+      if (last > 1 && !isDir(last)) ab(last);
+      return w.join(' ');
+    };
+
+    const list = document.getElementById('list');
+    const mapWrap = document.querySelector('.map-wrap');
+    if (!open.length) {
+      list.outerHTML = `<div class="empty"><b>No open parole spots this week</b>Houses were checked ${latest ? 'on ' + fmt(latest) : 'recently'}.<br>Check oxfordchapters.com or ask again next week.</div>`;
+    } else {
+      list.innerHTML = open.map((h, i) => {
+        const [cls, label] = tagFor(h.gender);
+        const c = contacts[h.name];
+        const phone = c?.contact_phone || h.phone;
+        return `<article class="house">
+          <div class="num">${i + 1}</div>
+          <div class="top"><span class="name">${esc(h.name)}</span><span class="tag ${cls}">${label}</span>
+            <span class="spots">${h.p.open > 1 ? h.p.open + ' SPOTS' : '1 SPOT'}</span></div>
+          <div class="addr">${esc(shortStreet(h.address))}, ${esc(cityName(h.city))} ${esc(h.zip)}</div>
+          <div class="phone">${esc(phone)}${c?.contact_name ? '' : '<small>house phone</small>'}</div>
+        </article>`;
+      }).join('');
+    }
+
+    // ---- Fit: shrink the map, then compact cards, then no map; use spare room for a bigger map. ----
+    await document.fonts.ready;
+    const over = () => list.isConnected && list.scrollHeight > list.clientHeight + 1;
+    const cut = () => [...document.querySelectorAll('.name, .addr')].filter(e => e.scrollWidth > e.clientWidth + 0.5);
+    const setMap = inches => { mapWrap.style.height = inches * PX + 'px'; };
+    if (list.isConnected) {
+      for (let h = 3.6; over() && h >= 2.4; h -= 0.1) setMap(h);
+      if (over()) {  // many open spots: compact cards, shrink the map further, then drop it
+        list.classList.add('compact'); setMap(3.6);
+        for (let h = 3.6; over() && h >= 1.8; h -= 0.1) setMap(h);
+        if (over()) mapWrap.style.display = 'none';
+      }
+      const usedB = Math.max(...[...list.children].map(e => e.getBoundingClientRect().bottom));
+      const spare = list.getBoundingClientRect().bottom - usedB;
+      if (spare > 0.4 * PX && mapWrap.style.display !== 'none') setMap(Math.min(mapWrap.offsetHeight / PX + (spare - 0.1 * PX) / PX, 5.6));
+    } else setMap(5.6);
+    document.body.dataset.fit = `overflow=${over()}`;
+    document.body.dataset.truncated = cut().map(e => e.textContent).join(' | ');
+
+    // ---- Map: numbered green pins for open houses (all region houses define the view) ----
+    if (mapWrap.style.display !== 'none') {
+      const map = L.map('map', { zoomControl: false, zoomSnap: 0.1, fadeAnimation: false, zoomAnimation: false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+      open.forEach((h, i) => L.marker([h.lat, h.lng], { icon: L.divIcon({ className: '', iconSize: [21, 21], iconAnchor: [10.5, 10.5],
+        html: `<div class="pin">${i + 1}</div>` }) }).addTo(map));
+      const center = [region.center[1], region.center[0]];
+      const near = open.filter(h => Geo.distanceKm(center, [h.lng, h.lat]) <= 60);
+      const pts = (near.length ? near : houses.map(h => ({ lat: +h.lat, lng: +h.lng })).filter(h => Geo.distanceKm(center, [h.lng, h.lat]) <= 60))
+        .map(h => [h.lat, h.lng]);
+      map.invalidateSize();
+      if (pts.length > 1) map.fitBounds(pts, { padding: [36, 36], maxZoom: 14 });
+      else map.setView(pts[0] || [region.center[0], region.center[1]], 13);
+      const far = open.filter(h => !near.includes(h));
+      if (far.length) {  // e.g. Big Bend in Wichita Falls: listed, but kept off the map so it stays zoomed in
+        const note = L.control({ position: 'bottomleft' });
+        note.onAdd = () => Object.assign(document.createElement('div'), { className: 'leaflet-control-attribution',
+          textContent: `Not on map: ${far.map(h => `${open.indexOf(h) + 1} ${h.name} (${h.city})`).join(', ')}` });
+        note.addTo(map);
+      }
+
+    }
+    for (const el of document.querySelectorAll('.qr')) new QRCode(el, { text: link, width: 256, height: 256, colorDark: '#1c2230', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  })();
+  </script>
+</body>
+</html>

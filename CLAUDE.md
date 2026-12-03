@@ -88,18 +88,30 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 **Parole spots** (owner's request, 2026-11-27)
 - Every house has 1 parole spot except **Downey**, which can have more. Open beds on oxfordvacancies.com
   are not parole spots (a house can have open beds while its parole spot is taken).
-- The owner calls each Fort Worth house weekly using a private Google Sheet, "Fort Worth Parole Spot Calls"
-  (link in Claude's memory, never in this repo). It has contact names/phones from oxfordvacancies.com, because
-  house phones go unanswered. Columns J (Open / Taken / No answer), K (count, Downey only), M (date called).
-- To publish a week's calls: read the sheet's Calls tab, save it as CSV (outside the repo), then
-  `python3 scripts/apply_parole.py calls.csv data/fort-worth/houses.csv`. That writes only `parole`
+- **The weekly steps are in the project skill `weekly-parole-spots`** (`.claude/skills/`, git-ignored because
+  it points at private data). In short: refresh contacts → update the sheet → owner texts/calls → publish → flyer.
+- The owner texts or calls each Fort Worth house weekly using a private Google Sheet, "Fort Worth Parole Spot
+  Calls" (link in Claude's memory, never in this repo). It has contact names/phones from oxfordvacancies.com,
+  because house phones go unanswered. Columns J (Open / Taken / No answer), K (count, Downey only),
+  M (date called), O (OK to text).
+- Texting consent: all Fort Worth and Burleson houses agreed at a local meeting (reported 2026-12-03).
+  Big Bend (Wichita Falls) and any new house: ask first.
+- Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
+  private/fort-worth-contacts.csv`, then copy the fresh contacts into the sheet. `private/` is git-ignored;
+  contact names and cell numbers must never be committed.
+- To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
+  `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
   (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD). "No answer" keeps the old answer.
 - The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): green "P" on the pin,
   a line in the popup, and a sidebar box with a "show only open" switch. Nothing shows when there's no data.
-- Weekly flyer: `print.html?parole=1` → `handouts/fort-worth-parole-spots.pdf` (only open spots get a badge).
+- Weekly flyer for the community: `parole.html` → `private/fort-worth-open-parole-spots-<date>.pdf` (also
+  copied to ~/Downloads). Only houses with an open spot, each with address and contact phone (read from
+  `private/`; falls back to the house phone). Because of the contact numbers, the PDF stays out of the repo.
+  Check `data-phones="contact"`, `data-fit="overflow=false"`, `data-truncated=""`, 1 page, QR decodes.
+  `print.html?parole=1` is the older all-houses version without phones.
 - CSV column names must be lowercase-safe: `Geo.parseCsv` lowercases headers.
-- Texting houses automatically (Twilio etc.) was discussed, not set up: ~$8–10/month plus ~$20 setup, needs
-  each house's OK to receive texts, and something to read replies.
+- Automatic texting (Twilio + Apps Script) was discussed, not set up: ~$10/month plus ~$20 setup. The owner
+  would have to create and pay for the account.
 
 ## Open items (decided against or still pending)
 - Region by visitor IP: decided against (inaccurate at Fort Worth vs. Dallas distance, privacy cost).
