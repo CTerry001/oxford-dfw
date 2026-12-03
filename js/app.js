@@ -3,7 +3,14 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  const map = L.map('map', { zoomControl: true });
+  const map = L.map('map', { zoomControl: false });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // Keep houses out from under the floating panel (left side on computers, top on phones).
+  const panelPad = () => {
+    const r = $('panel').getBoundingClientRect();
+    return innerWidth <= 720 ? { paddingTopLeft: [24, r.height + 24], paddingBottomRight: [24, 24] }
+                             : { paddingTopLeft: [r.right + 24, 24], paddingBottomRight: [60, 24] };
+  };
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -136,7 +143,7 @@
     const center = [region.center[1], region.center[0]];
     const nearby = state.houses.filter(h => Geo.distanceKm(center, h.pt) <= (region.radiusKm || 60))
       .map(h => [h.pt[1], h.pt[0]]);
-    if (nearby.length) map.fitBounds(nearby, { padding: [30, 30] });
+    if (nearby.length) map.fitBounds(nearby, panelPad());
 
     renderLegend();
     renderParole();
@@ -163,19 +170,20 @@
     return L.divIcon({
       className: '',
       html: `<div class="pin${selected ? ' selected' : ''}" style="background:${color}">${esc(chapter)}${
-        paroleOpen ? '<span class="parole-dot" title="Open parole spot">P</span>' : ''}</div>`,
-      iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12],
+        paroleOpen ? '<span class="parole-dot" title="Open parole spot"></span>' : ''}</div>`,
+      iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11],
     });
   }
 
   function popupHtml(h) {
     const ch = state.chapters.get(h.chapter);
     const addr = [h.address, h.city, h.state, h.zip].filter(Boolean).join(', ');
-    return `<strong>${esc(h.name)}</strong><br>${esc(addr)}<br>
+    return `<strong>${esc(h.name)}</strong><br>
       <span style="color:${ch?.info.color};font-weight:700">${esc(ch?.info.name || 'Chapter ' + h.chapter)}</span>
-      ${h.gender ? ' · ' + esc(h.gender) : ''}${h.beds ? ' · ' + esc(h.beds) + ' beds' : ''}
+      <span class="popup-meta">${h.gender ? ' · ' + esc(h.gender) : ''}${h.beds ? ' · ' + esc(h.beds) + ' beds' : ''}</span>
+      <br><span class="popup-meta">${esc(addr)}</span>
       ${paroleLine(h)}
-      ${h.phone ? `<br>House phone: <a href="tel:${esc(h.phone)}">${esc(h.phone)}</a>` : ''}`;
+      ${h.phone ? `<br><span class="popup-meta">House phone</span> <a href="tel:${esc(h.phone)}">${esc(h.phone)}</a>` : ''}`;
   }
 
   function paroleLine(h) {
@@ -187,70 +195,55 @@
     return pinIcon(h.chapter, state.chapters.get(h.chapter)?.info.color || '#777', selected, paroleOpen(h));
   }
 
-  // Sidebar box: open parole spots in this area, with a switch to show only those houses.
+  // Link to the open-parole-spots page (Fort Worth only, and only when there are recent answers).
   function renderParole() {
-    const box = $('parole-box');
+    const link = $('parole-link');
     const checked = state.houses.map(h => Geo.parole(h)).filter(Boolean);
-    box.hidden = !checked.length;
-    if (!checked.length) { state.paroleOnly = false; return; }
+    link.hidden = state.region.id !== 'fort-worth' || !checked.length;
+    if (link.hidden) return;
     const spots = checked.reduce((n, p) => n + p.open, 0);
-    const houses = state.houses.filter(paroleOpen).length;
-    const latest = new Date(Math.max(...checked.map(p => p.checked)));
-    box.innerHTML = `<h2>Parole spots</h2>
-      <p class="parole-sum"><strong>${spots}</strong> open parole spot${spots === 1 ? '' : 's'} in ${houses} house${houses === 1 ? '' : 's'}</p>
-      <label class="parole-only"><input type="checkbox" id="parole-only" ${state.paroleOnly ? 'checked' : ''}> Show only houses with an open spot</label>
-      <p class="note">Checked by phone, latest ${esc(latest.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}. Call the house to confirm.</p>`;
-    $('parole-only').addEventListener('change', e => { state.paroleOnly = e.target.checked; applyParoleFilter(); });
-    applyParoleFilter();
-  }
-  function applyParoleFilter() {
-    for (const h of state.houses) {
-      const show = state.chapters.get(h.chapter)?.visible !== false && (!state.paroleOnly || paroleOpen(h));
-      show ? state.layerGroup.addLayer(h.marker) : state.layerGroup.removeLayer(h.marker);
-    }
+    link.innerHTML = `<span class="dot"></span><span><b>${spots}</b> open parole spot${spots === 1 ? '' : 's'}</span><span class="go">See list →</span>`;
   }
 
+  // Chapter chips (tap to hide/show) and, folded away, the houses/beds/dues table.
   function renderLegend() {
     $('legend').innerHTML = [...state.chapters.values()].map(ch => `
-      <li>
-        <label>
-          <input type="checkbox" data-ch="${esc(ch.info.id)}" ${ch.visible ? 'checked' : ''}>
-          <span class="swatch" style="background:${ch.info.color}"></span>
-          ${esc(ch.info.name)}
-        </label>
-        <span class="count">${chapterStats(ch)}</span>
-      </li>`).join('') + regionTotals();
-    $('legend').querySelectorAll('input').forEach(cb =>
-      cb.addEventListener('change', () => setChapterVisible(cb.dataset.ch, cb.checked)));
+      <button type="button" class="chip" data-ch="${esc(ch.info.id)}" aria-pressed="${ch.visible}"
+        title="${esc(ch.info.name)}: ${ch.houses.length} house${ch.houses.length === 1 ? '' : 's'}">
+        <span class="swatch" style="background:${ch.info.color}"></span>${esc(ch.info.id === UNASSIGNED ? 'No chapter' : ch.info.id)}
+      </button>`).join('');
+    $('legend').querySelectorAll('.chip').forEach(b =>
+      b.addEventListener('click', () => setChapterVisible(b.dataset.ch, b.getAttribute('aria-pressed') !== 'true')));
+    renderStats();
+  }
+
+  function renderStats() {
+    const chs = [...state.chapters.values()];
+    const anyDues = chs.some(ch => ch.info.duesPerBed);
+    const row = (label, houses, beds, dues, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${houses}</td><td>${beds || '–'}</td>${
+      anyDues ? `<td>${dues}</td>` : ''}</tr>`;
+    let html = `<tr><th>Chapter</th><th>Houses</th><th>Beds</th>${anyDues ? '<th>Dues</th>' : ''}</tr>`;
+    for (const ch of chs) {
+      const beds = bedsOf(ch.houses), rate = ch.info.duesPerBed;
+      html += row(`<span class="swatch" style="background:${ch.info.color}"></span>${esc(ch.info.id === UNASSIGNED ? 'No chapter' : ch.info.id)}`,
+        ch.houses.length, beds, rate && beds ? `${money(beds * rate)} <span class="rate">(${money(rate)}/bed)</span>` : '–');
+    }
+    if (chs.length > 1) {
+      const dues = chs.reduce((t, ch) => t + (ch.info.duesPerBed ? bedsOf(ch.houses) * ch.info.duesPerBed : 0), 0);
+      html += row('All', state.houses.length, bedsOf(state.houses), dues ? money(dues) : '–', 'total');
+    }
+    $('stats').innerHTML = html;
   }
 
   function bedsOf(houses) { return houses.reduce((n, h) => n + (parseInt(h.beds, 10) || 0), 0); }
   function money(n) { return '$' + n.toLocaleString('en-US'); }
-
-  // "11 houses · 87 beds" plus, when the chapter has a dues rate, "$35/bed = $3,045 dues".
-  function chapterStats(ch) {
-    const n = ch.houses.length, beds = bedsOf(ch.houses), rate = ch.info.duesPerBed;
-    let out = `${n} house${n === 1 ? '' : 's'}`;
-    if (beds) out += ` · ${beds} beds`;
-    if (beds && rate) out += `<br>${money(rate)}/bed · <strong>${money(beds * rate)}</strong> dues`;
-    return out;
-  }
-
-  function regionTotals() {
-    const chs = [...state.chapters.values()];
-    const beds = bedsOf(state.houses);
-    if (!beds || chs.length < 2) return '';  // a one-chapter area doesn't need a total
-    const dues = chs.reduce((t, ch) => t + (ch.info.duesPerBed ? bedsOf(ch.houses) * ch.info.duesPerBed : 0), 0);
-    return `<li class="totals"><span>All chapters</span><span class="count">${state.houses.length} houses · ${beds} beds${
-      dues ? `<br><strong>${money(dues)}</strong> dues` : ''}</span></li>`;
-  }
 
   function setChapterVisible(id, visible) {
     const ch = state.chapters.get(id);
     ch.visible = visible;
     const layers = [ch.layer, ch.label, ...ch.markers].filter(Boolean);
     layers.forEach(l => visible ? state.layerGroup.addLayer(l) : state.layerGroup.removeLayer(l));
-    if (state.paroleOnly) applyParoleFilter();
+    $('legend').querySelector(`[data-ch="${CSS.escape(id)}"]`)?.setAttribute('aria-pressed', visible);
   }
 
   function highlightChapter(id) {
@@ -259,7 +252,7 @@
       ch.layer.setStyle(id == null ? baseStyle(ch.info) : {
         ...baseStyle(ch.info),
         weight: on ? 4 : 1,
-        fillOpacity: on ? 0.32 : 0.05,
+        fillOpacity: on ? 0.2 : 0.05,
         opacity: on ? 1 : 0.35,
       });
       if (on) ch.layer.bringToFront();
@@ -269,7 +262,7 @@
   function focusChapter(id) {
     highlightChapter(id);
     const ch = state.chapters.get(id);
-    if (ch?.features.length) map.fitBounds(ch.layer.getBounds(), { padding: [30, 30] });
+    if (ch?.features.length) map.fitBounds(ch.layer.getBounds(), panelPad());
   }
 
   function selectHouse(h, { pan = true } = {}) {
@@ -285,7 +278,12 @@
     }
     h.marker.setIcon(iconFor(h, true));
     highlightChapter(h.chapter);
-    if (pan) map.setView(h.marker.getLatLng(), Math.max(map.getZoom(), 14));
+    if (pan) {
+      map.setView(h.marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: false });
+      // Nudge the house out from under the panel.
+      const r = $('panel').getBoundingClientRect();
+      map.panBy(innerWidth <= 720 ? [0, -r.height / 2] : [-r.right / 2, 0], { animate: false });
+    }
     h.marker.openPopup();
     showSelection({
       color: ch?.info.color,
@@ -303,9 +301,9 @@
   function showSelection({ color, title, chapter, meta, note }) {
     const el = $('selection');
     el.hidden = false;
-    el.style.borderLeftColor = color || 'var(--border)';
+    el.style.setProperty('--sel', color || 'var(--line)');
     el.innerHTML = `
-      <div>${esc(title)}</div>
+      <div class="title">${esc(title)}</div>
       <div class="chapter-tag" style="color:${color || 'inherit'}">${esc(chapter)}</div>
       ${meta ? `<div class="meta">${esc(meta)}</div>` : ''}
       ${note ? `<div class="meta">${esc(note)}</div>` : ''}`;

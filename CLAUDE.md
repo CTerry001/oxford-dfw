@@ -78,6 +78,11 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
   repo). When the owner says it's filled in, read it, update `data/dallas/houses.csv`, check the
   notes for address fixes, preview at `?region=dallas`, and un-hide only with the owner's OK.
 
+**Site design** (owner's request, 2026-12-03: "sleek, clean and modern, additional info hidden by default")
+- Full-screen grey map with one floating panel (top sheet on phones): area picker, search, chapter chips
+  (tap to hide/show), then folded "Houses, beds & dues" and "About this map". Keep new info folded away by
+  default; don't add always-visible boxes. System fonts only (no Google Fonts on the site, for privacy).
+
 **How to work with the owner**
 - The owner is not a developer. Explain in plain language and avoid jargon.
 - When they say "just planning" or "make no changes", give a plan and change nothing.
@@ -102,8 +107,13 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
   `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
   (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD). "No answer" keeps the old answer.
-- The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): green "P" on the pin,
-  a line in the popup, and a sidebar box with a "show only open" switch. Nothing shows when there's no data.
+- The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): a small green dot on
+  the pin, a line in the popup, and (Fort Worth only) a green "N open parole spots · See list" link in the panel.
+  Nothing shows when there's no data.
+- **Web page `oxfordchapters.com/fw-parole/`** (`fw-parole/index.html`, owner's request 2026-12-03): only houses
+  with an open spot, with address, Call and Directions buttons, a Men/Women filter and a map folded away.
+  It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. It shows **house phones only**
+  (public-site rule); contact cell numbers stay on the private flyer.
 - Weekly flyer for the community: `parole.html` → `private/fort-worth-open-parole-spots-<date>.pdf` (also
   copied to ~/Downloads). Only houses with an open spot, each with address and contact phone (read from
   `private/`; falls back to the house phone). Because of the contact numbers, the PDF stays out of the repo.
