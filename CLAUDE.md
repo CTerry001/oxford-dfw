@@ -124,8 +124,10 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
   Check `data-phones="contact"`, `data-fit="overflow=false"`, `data-truncated=""`, 1 page, QR decodes.
   `print.html?parole=1` is the older all-houses version without phones.
 - CSV column names must be lowercase-safe: `Geo.parseCsv` lowercases headers.
-- Automatic texting (Twilio + Apps Script) was discussed, not set up: ~$10/month plus ~$20 setup. The owner
-  would have to create and pay for the account.
+- Twilio texting: the owner has a Twilio account and is registering as a Sole Proprietor (2026-12-03).
+  `privacy.html` and `terms.html` exist for that registration (Twilio checks them; keep the SMS section,
+  "Message and data rates may apply", STOP/HELP, and the no-sharing sentence). The plan, costs and the
+  prepared registration answers are in the `weekly-parole-spots` skill. Not built yet.
 
 ## Open items (decided against or still pending)
 - Region by visitor IP: decided against (inaccurate at Fort Worth vs. Dallas distance, privacy cost).
