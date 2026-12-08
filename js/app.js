@@ -25,7 +25,7 @@
     lookupMarker: null,
     selected: null,
     view: null,            // one of window.Views (js/views.js)
-    gender: 'all',         // list views: All / Men / Women
+    type: HouseTypes[0],   // list views: All / Men / Women / Women + Children (js/views.js)
   };
   let activeIdx = -1, currentResults = [];  // search results state
   const UNASSIGNED = '?';
@@ -34,6 +34,7 @@
   const { regions } = await fetch('data/regions.json').then(r => r.json());
   const select = $('region-select');
   const params = new URLSearchParams(location.search);
+  state.type = HouseTypes.find(t => t.id === params.get('type')) || HouseTypes[0];
   // Regions marked "hidden" (e.g. no chapter info yet) aren't offered in the dropdown,
   // but can still be opened directly with ?region=<id>.
   // A link with ?region= (handout QR codes, shared links) opens straight to the map; the plain
@@ -171,7 +172,7 @@
 
   // ---- Views (js/views.js): which houses show, and how ----
   const isList = () => !!state.view?.match;
-  const genderOk = h => state.gender === 'all' || (h.gender || '').startsWith(state.gender);
+  const genderOk = h => state.type.match(h.gender || '');
   const shownHouses = () => isList() ? state.houses.filter(h => state.view.match(h) && genderOk(h)) : state.houses;
   const viewOk = v => v.available(state.houses, state.region);
   const reason = v => typeof v.unavailable === 'function' ? v.unavailable(state.houses, state.region) : (v.unavailable || 'Not available here');
@@ -189,6 +190,7 @@
     $('chapters-view').hidden = isList();
     $('stats-more').hidden = isList();
     renderTabs();
+    renderTypes();
     drawLayers();
     if (isList()) renderList();
     if (fit) fitShown();
@@ -227,6 +229,7 @@
     const url = new URL(location.href);
     url.searchParams.set('region', state.region.id);
     url.searchParams.set('view', state.view.id);
+    if (isList() && state.type.id !== 'all') url.searchParams.set('type', state.type.id); else url.searchParams.delete('type');
     if (state.selected) url.searchParams.set('house', state.selected.slug); else url.searchParams.delete('house');
     history.replaceState(null, '', url);
   }
@@ -256,7 +259,10 @@
       ${sum.note ? `<p>${esc(sum.note)}</p>` : ''}
       ${sum.warn ? `<p class="warn">${esc(sum.warn)}</p>` : ''}
       ${link ? `<a class="summary-link" href="${esc(link.href)}">${esc(link.text)}</a>` : ''}`;
-    $('list-summary').textContent = houses.length ? `List of ${houses.length} house${houses.length === 1 ? '' : 's'}` : 'No houses match';
+    const filtered = state.type.id !== 'all';
+    $('list-summary').textContent = !houses.length ? 'No houses match'
+      : filtered ? `List of ${houses.length} ${state.type.noun.replace(/ \(.*\)/, '')}` : `List of ${houses.length} house${houses.length === 1 ? '' : 's'}`;
+    if (filtered) $('view-summary').insertAdjacentHTML('beforeend', `<p class="summary-filter">Showing ${esc(state.type.noun)} only</p>`);
     $('house-list').innerHTML = houses.map((h, i) => {
       const phone = h.contactPhone || h.phone;
       const vac = h.vacancy && v.id === 'vacancies'
@@ -273,15 +279,23 @@
       b.addEventListener('click', () => selectHouse(houses[+b.closest('li').dataset.i])));
   }
 
-  $('gender-filter').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    state.gender = b.dataset.g;
-    $('gender-filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    clearSelection();
-    drawLayers();
-    renderList();
-    fitShown();
-    renderResults($('search').value);
-  }));
+  // House-type buttons (js/views.js HouseTypes); a type with no houses in this area is left out.
+  function renderTypes() {
+    const types = HouseTypes.filter(t => t.id === 'all' || state.houses.some(h => t.match(h.gender || '')));
+    if (!types.includes(state.type)) state.type = HouseTypes[0];
+    $('type-filter').innerHTML = types.map(t =>
+      `<button type="button" data-t="${esc(t.id)}" aria-pressed="${t === state.type}">${esc(t.label)}</button>`).join('');
+    $('type-filter').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      state.type = HouseTypes.find(t => t.id === b.dataset.t);
+      $('type-filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      clearSelection();
+      drawLayers();
+      renderList();
+      fitShown();
+      setUrl();
+      renderResults($('search').value);
+    }));
+  }
 
   // ---- Start window: pick an area, then what to see ----
   function setupStart() {

@@ -77,3 +77,14 @@ window.Views = (() => {
     },
   ];
 })();
+
+// The house-type buttons under the summary in the Vacancies and Parole views (All / Men / Women /
+// Women + Children). Same idea: add an entry to add a button. `match` gets the house's type as written
+// in houses.csv ("Men", "Women", "Women & Children", "Men & Children"). A button with no houses in the
+// current area is hidden. The choice goes in the link as ?type=<id> (left out for "all").
+window.HouseTypes = [
+  { id: 'all', label: 'All', noun: 'houses', match: () => true },
+  { id: 'men', label: 'Men', noun: "men's houses", match: g => g.startsWith('Men') },
+  { id: 'women', label: 'Women', noun: "women's houses (including women + children)", match: g => g.startsWith('Women') },
+  { id: 'women-children', label: 'Women + Children', noun: 'women + children houses', match: g => g === 'Women & Children' },
+];
