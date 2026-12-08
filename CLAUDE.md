@@ -8,6 +8,9 @@ Pushing to `main` redeploys in ~1 minute.
 
 No build step: `index.html` + `js/app.js` + `js/views.js` + `js/geo.js` + `css/style.css`, data in `data/`.
 Test locally with `python3 -m http.server` (opening the file directly won't load the data).
+**After changing any CSS or JS file, bump the `?v=YYYYMMDD` tag** on its `<link>`/`<script>` in every HTML page
+(`grep -rn '?v=' --include=*.html .`). Browsers keep old copies for 10 minutes; without a new tag a visitor
+can get the new page with old files and see a broken, unstyled page (happened 2026-12-07).
 
 ## The owner's standing decisions — follow these
 
