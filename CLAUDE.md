@@ -6,13 +6,26 @@ registered at Porkbun; DNS points at GitHub Pages). Old address cterry001.github
 Repo `CTerry001/oxford-dfw`, branch `main`, root; the `CNAME` file holds the domain, so don't delete it.
 Pushing to `main` redeploys in ~1 minute.
 
-No build step: `index.html` + `js/app.js` + `js/geo.js` + `css/style.css`, data in `data/`.
+No build step: `index.html` + `js/app.js` + `js/views.js` + `js/geo.js` + `css/style.css`, data in `data/`.
 Test locally with `python3 -m http.server` (opening the file directly won't load the data).
 
 ## The owner's standing decisions — follow these
 
+**Start window and views** (owner's request, 2026-12-07)
+- The plain address (oxfordchapters.com) opens a start window: pick an area (non-hidden regions from
+  `regions.json`, labelled with `menuName`), then what to see: **All vacancies**, **Parole spot
+  availability only**, or **All houses** (the chapter map). The map then shows only matching houses.
+  The choice goes into the link (`?region=<id>&view=<id>`), so shared links and reloads skip the window.
+  A link with `?region=` but no `view` (e.g. handout QR codes) opens the chapter map directly.
+- The choices are a list in `js/views.js`. **To add a choice, add an entry there** (label, which houses
+  match, the line shown per house, the summary). It's greyed out in areas without the data.
+  Parole counts as tracked where the region has `parolePage`.
+- **To add an area**: a `regions.json` entry with `menuName` and `vacanciesCsv` (+ `contactPhonesCsv` only
+  if the owner OKs public contact numbers there). The weekly robot picks it up by itself.
+- The panel has tabs to switch view; list views have a summary, an All/Men/Women filter and a folded list.
+
 **Map defaults**
-- The site must open on **Fort Worth only**. Do not change the default region.
+- **Fort Worth stays first** in the area list and is what shows behind the start window. Do not change that.
 - Dallas, Collin and Denton are **separate menu entries by county** (owner's request, 2026-11-21): ids
   `dallas`, `collin`, `denton`. All three read `data/dallas/houses.csv` and filter with `"counties"` +
   `data/dallas/counties.json`. Chapters 2, 3 and 24 span counties; each county view shows only its own
@@ -80,9 +93,22 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
   repo). When the owner says it's filled in, read it, update `data/dallas/houses.csv`, check the
   notes for address fixes, preview at `?region=dallas`, and un-hide only with the owner's OK.
 
+**Vacancies (automatic, weekly)** (owner's request, 2026-12-07)
+- `.github/workflows/vacancies.yml` runs `scripts/update_vacancies.py` every Monday 12:00 UTC (and on demand:
+  GitHub → Actions → "Weekly vacancies" → Run workflow). It writes `data/<area>/vacancies.csv` (name,
+  has_vacancy, interview, updated, pulled) and refreshes `data/fort-worth/contact-phones.csv`, commits as
+  github-actions[bot] and pushes. **So `git pull --rebase` before committing locally.**
+- oxfordvacancies.com only says yes/no ("Has vacancies") since its update; there's no bed count. If a count
+  ever appears, add an `open_beds` column: the map shows it when present.
+- A house's listing not updated in 30+ days is flagged "Not updated since …"; if the whole file is 10+ days
+  old (robot broken), the vacancies view says the list may be out of date.
+- New houses on oxfordvacancies.com aren't added automatically (they need a chapter from the owner); the
+  robot's log prints "NEW HOUSE?" lines.
+
 **Site design** (owner's request, 2026-12-03: "sleek, clean and modern, additional info hidden by default")
-- Full-screen grey map with one floating panel (top sheet on phones): area picker, search, chapter chips
-  (tap to hide/show), then folded "Houses, beds & dues" and "About this map". Keep new info folded away by
+- Full-screen grey map with one floating panel (top sheet on phones): area picker, view tabs, search, then
+  for the chapter map: chapter chips (tap to hide/show), folded "Houses, beds & dues"; for list views: a
+  summary, Men/Women filter, folded list; then folded "About this map". Keep new info folded away by
   default; don't add always-visible boxes. System fonts only (no Google Fonts on the site, for privacy).
 
 **How to work with the owner**
@@ -104,14 +130,15 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 - Texting consent: all Fort Worth and Burleson houses agreed at a local meeting (reported 2026-12-03).
   Big Bend (Wichita Falls) and any new house: ask first.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
-  private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv`, then copy the fresh contacts into the sheet. `private/` is git-ignored;
+  private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv` (the weekly robot also refreshes the
+  public numbers file), then copy the fresh contacts into the sheet. `private/` is git-ignored;
   contact names and cell numbers must never be committed.
 - To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
   `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
   (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD). "No answer" keeps the old answer.
 - The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): a small green dot on
-  the pin, a line in the popup, and (Fort Worth only) a green "N open parole spots · See list" link in the panel.
-  Nothing shows when there's no data.
+  the pin, a line in the popup, and the **Parole** view (`?view=parole`; greyed out when there are no answers
+  from the last 14 days). Nothing shows when there's no data.
 - **Web page `oxfordchapters.com/fw-parole/`** (`fw-parole/index.html`, owner's request 2026-12-03): only houses
   with an open spot, with address, Call and Directions buttons, a Men/Women filter and a map folded away.
   It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. Its phone number is each house's
@@ -141,6 +168,7 @@ Test locally with `python3 -m http.server` (opening the file directly won't load
 
 ## Useful commands
 ```sh
+python3 scripts/update_vacancies.py                                                      # what the Monday robot runs
 python3 scripts/import_oxfordvacancies.py data/dallas/houses.csv Dallas Denton Collin   # refresh houses, keeps chapters + corrections
 python3 scripts/check_addresses.py data/fort-worth/houses.csv data/dallas/houses.csv    # ~5 min, writes address_check.csv
 python3 scripts/geocode.py data/<region>/houses.csv                                     # fill missing lat/lng for hand-added houses

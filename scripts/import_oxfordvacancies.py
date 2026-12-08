@@ -49,6 +49,26 @@ def apply_corrections(row, corrections):
             row[c["field"]] = c["right"].strip()
 
 
+_norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def source_index(source):
+    """Group the source listing by normalized house name, for find_in_source()."""
+    by_name = {}
+    for h in source:
+        by_name.setdefault(_norm(h.get("n")), []).append(h)
+    return by_name
+
+
+def find_in_source(house, by_name):
+    """The source entry for one of our houses (matched by name; the ZIP breaks ties). None if unsure."""
+    found = by_name.get(_norm(house["name"]), [])
+    same_zip = [h for h in found if house.get("zip") and house["zip"] in (h.get("a") or "")]
+    if len(same_zip) == 1:
+        return same_zip[0]
+    return found[0] if len(found) == 1 else None
+
+
 def key(name, address):
     norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower())
     return norm(name) + "|" + norm(address)

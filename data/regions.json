@@ -3,6 +3,7 @@
     {
       "id": "fort-worth",
       "name": "Fort Worth",
+      "menuName": "Fort Worth Area",
       "center": [
         32.7555,
         -97.3308
@@ -48,11 +49,15 @@
           "color": "#5b8c2a",
           "duesPerBed": 35
         }
-      ]
+      ],
+      "vacanciesCsv": "data/fort-worth/vacancies.csv",
+      "contactPhonesCsv": "data/fort-worth/contact-phones.csv",
+      "parolePage": "fw-parole/"
     },
     {
       "id": "dallas",
       "name": "Dallas County",
+      "menuName": "Dallas Area",
       "center": [
         32.82,
         -96.78
@@ -116,11 +121,13 @@
       "housesCsv": "data/dallas/houses.csv",
       "countiesJson": "data/dallas/counties.json",
       "sampleData": false,
-      "radiusKm": 200
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv"
     },
     {
       "id": "collin",
       "name": "Collin County",
+      "menuName": "Collin Area",
       "center": [
         33.0,
         -96.75
@@ -149,11 +156,13 @@
       "housesCsv": "data/dallas/houses.csv",
       "countiesJson": "data/dallas/counties.json",
       "sampleData": false,
-      "radiusKm": 200
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv"
     },
     {
       "id": "denton",
       "name": "Denton County",
+      "menuName": "Denton Area",
       "center": [
         33.12,
         -97.05
@@ -177,7 +186,8 @@
       "housesCsv": "data/dallas/houses.csv",
       "countiesJson": "data/dallas/counties.json",
       "sampleData": false,
-      "radiusKm": 200
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv"
     },
     {
       "id": "midland-odessa",
@@ -195,7 +205,8 @@
           "name": "Chapter 32",
           "color": "#d7263d"
         }
-      ]
+      ],
+      "vacanciesCsv": "data/midland-odessa/vacancies.csv"
     },
     {
       "id": "dallas-area",
@@ -286,7 +297,8 @@
           ]
         }
       ],
-      "hidden": true
+      "hidden": true,
+      "vacanciesCsv": "data/dallas/vacancies.csv"
     }
   ]
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Oxford House Chapter Map</title>
-  <meta name="description" content="Find which Oxford House chapter a house belongs to.">
+  <meta name="description" content="Find Oxford Houses near Fort Worth and Dallas: vacancies, open parole spots, and chapters.">
   <meta name="theme-color" content="#f4f5f7">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="css/style.css">
@@ -16,13 +16,15 @@
     <header class="brand">
       <div class="brand-text">
         <span class="eyebrow">Oxford House</span>
-        <h1>Chapter Map</h1>
+        <h1 id="view-title">Chapter Map</h1>
       </div>
       <label class="region-picker">
         <span class="sr-only">Area</span>
         <select id="region-select"></select>
       </label>
     </header>
+
+    <div id="view-tabs" class="tabs" role="tablist" aria-label="Show"></div>
 
     <div id="sample-banner" class="banner" hidden>Sample data: locations and areas are placeholders.</div>
 
@@ -35,9 +37,20 @@
 
     <div id="selection" class="selection" hidden></div>
 
-    <a id="parole-link" class="parole-link" href="fw-parole/" hidden></a>
+    <section id="list-view" class="list-view" hidden>
+      <div id="view-summary" class="summary"></div>
+      <div class="seg" id="gender-filter" role="group" aria-label="House type">
+        <button type="button" data-g="all" aria-pressed="true">All</button>
+        <button type="button" data-g="Men" aria-pressed="false">Men</button>
+        <button type="button" data-g="Women" aria-pressed="false">Women</button>
+      </div>
+      <details class="more" id="list-more">
+        <summary id="list-summary">List</summary>
+        <ul id="house-list" class="house-list"></ul>
+      </details>
+    </section>
 
-    <section class="chapters">
+    <section class="chapters" id="chapters-view">
       <div class="section-head">
         <h2>Chapters</h2>
         <span class="hint">Tap to hide or show</span>
@@ -45,7 +58,7 @@
       <div id="legend" class="chips" role="group" aria-label="Chapters"></div>
     </section>
 
-    <details class="more" id="stats-more">
+    <details class="more" id="stats-more" data-view="all">
       <summary>Houses, beds &amp; dues</summary>
       <table id="stats" class="stats"></table>
     </details>
@@ -54,15 +67,33 @@
       <summary>About this map</summary>
       <div class="about">
         <p id="area-note"></p>
-        <p>House list from <a href="https://oxfordvacancies.com" rel="noopener">oxfordvacancies.com</a>. Chapters from local Oxford House members.</p>
+        <p>House list and vacancies from <a href="https://oxfordvacancies.com" rel="noopener">oxfordvacancies.com</a>, checked every week. Parole spots: we call the houses weekly. Chapters from local Oxford House members.</p>
+        <p><a href="#" id="start-again">Choose a different area or view</a></p>
         <p>Community-made. Not an official Oxford House, Inc. site. No tracking or cookies.</p>
         <p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
       </div>
     </details>
   </aside>
 
+  <dialog id="start" class="start" aria-labelledby="start-title">
+    <form method="dialog" class="start-card">
+      <button class="start-close" value="skip" aria-label="Close">×</button>
+      <span class="eyebrow">Oxford House</span>
+      <div id="start-step-region">
+        <h2 id="start-title" class="start-title">Where are you looking?</h2>
+        <div id="start-regions" class="start-options"></div>
+      </div>
+      <div id="start-step-view" hidden>
+        <button type="button" class="start-back" id="start-back">← <span id="start-area"></span></button>
+        <h2 class="start-title">What do you want to see?</h2>
+        <div id="start-views" class="start-options"></div>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="js/geo.js"></script>
+  <script src="js/views.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -24,6 +24,8 @@
     layerGroup: L.layerGroup().addTo(map),
     lookupMarker: null,
     selected: null,
+    view: null,            // one of window.Views (js/views.js)
+    gender: 'all',         // list views: All / Men / Women
   };
   let activeIdx = -1, currentResults = [];  // search results state
   const UNASSIGNED = '?';
@@ -34,20 +36,27 @@
   const params = new URLSearchParams(location.search);
   // Regions marked "hidden" (e.g. no chapter info yet) aren't offered in the dropdown,
   // but can still be opened directly with ?region=<id>.
-  const startRegion = regions.find(r => r.id === params.get('region')) || regions.find(r => !r.hidden) || regions[0];
+  // A link with ?region= (handout QR codes, shared links) opens straight to the map; the plain
+  // address shows the start window, where the visitor picks an area and what to see.
+  const urlRegion = regions.find(r => r.id === params.get('region'));
+  const startRegion = urlRegion || regions.find(r => !r.hidden) || regions[0];
   const listed = regions.filter(r => !r.hidden || r === startRegion);
-  select.innerHTML = listed.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  const menuName = r => r.menuName || r.name;
+  select.innerHTML = listed.map(r => `<option value="${esc(r.id)}">${esc(menuName(r))}</option>`).join('');
   select.hidden = listed.length < 2;
-  select.addEventListener('change', () => loadRegion(regions.find(r => r.id === select.value)));
+  select.addEventListener('change', () => loadRegion(regions.find(r => r.id === select.value), state.view?.id));
 
-  select.value = startRegion.id;
-  await loadRegion(startRegion);
-  if (params.get('house')) {
-    const h = state.houses.find(h => h.slug === params.get('house'));
-    if (h) selectHouse(h);
+
+  async function fetchCsv(path) {
+    try {
+      const r = await fetch(path);
+      return r.ok ? Geo.parseCsv(await r.text()) : [];
+    } catch { return []; }
   }
+  const isoDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+  const shortDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-  async function loadRegion(region) {
+  async function loadRegion(region, viewId = 'all', { updateUrl = true } = {}) {
     state.region = region;
     state.layerGroup.clearLayers();
     state.chapters.clear();
@@ -61,6 +70,23 @@
       slug: slug(row.name || row.address),
       pt: [parseFloat(row.lng), parseFloat(row.lat)],
     })).filter(h => Number.isFinite(h.pt[0]) && Number.isFinite(h.pt[1]));
+    // Weekly vacancies (scripts/update_vacancies.py) and public contact numbers, if this area has them.
+    const vac = Object.fromEntries((region.vacanciesCsv ? await fetchCsv(region.vacanciesCsv) : []).map(r => [r.name, r]));
+    const contact = Object.fromEntries((region.contactPhonesCsv ? await fetchCsv(region.contactPhonesCsv) : []).map(r => [r.name, r.contact_phone]));
+    for (const h of state.houses) {
+      const v = vac[h.name];
+      if (v) {
+        const updated = isoDate(v.updated);
+        h.vacancy = {
+          has: v.has_vacancy === '1' || (parseInt(v.open_beds, 10) || 0) > 0,
+          beds: parseInt(v.open_beds, 10) || null,
+          interview: v.interview, updated, pulled: isoDate(v.pulled),
+          when: updated ? shortDate(updated) : '',
+          stale: !updated || (Date.now() - updated) / 864e5 > 30,
+        };
+      }
+      if (contact[h.name]) h.contactPhone = contact[h.name];
+    }
     // Houses whose chapter is blank (or not a known chapter) go in an "unassigned" group.
     const known = new Set(region.chapters.map(c => c.id));
     // A region can be one county of a shared house list (e.g. Dallas, Collin and Denton all use
@@ -123,30 +149,14 @@
       });
     }
 
-    // Draw areas first so pins sit on top.
-    for (const ch of state.chapters.values()) {
-      state.layerGroup.addLayer(ch.layer);
-      if (ch.label) state.layerGroup.addLayer(ch.label);
-    }
     for (const h of state.houses) {
-      const ch = state.chapters.get(h.chapter);
-      const color = ch?.info.color || '#777';
-      h.marker = L.marker([h.pt[1], h.pt[0]], { icon: iconFor(h), title: h.name })
+      h.marker = L.marker([h.pt[1], h.pt[0]], { title: h.name })
         .bindPopup(popupHtml(h))
         .on('click', () => selectHouse(h, { pan: false }));
-      ch?.markers.push(h.marker);
-      state.layerGroup.addLayer(h.marker);
+      state.chapters.get(h.chapter)?.markers.push(h.marker);
     }
 
-    // Frame the opening view on the region itself, so a far-off house in the same
-    // chapter (e.g. Wichita Falls) doesn't zoom the whole map out.
-    const center = [region.center[1], region.center[0]];
-    const nearby = state.houses.filter(h => Geo.distanceKm(center, h.pt) <= (region.radiusKm || 60))
-      .map(h => [h.pt[1], h.pt[0]]);
-    if (nearby.length) map.fitBounds(nearby, panelPad());
-
     renderLegend();
-    renderParole();
     const assignedCount = state.houses.filter(h => h.chapter !== UNASSIGNED).length;
     $('area-note').textContent = state.usesBoundaries
       ? 'Shaded areas are official chapter boundaries.'
@@ -156,7 +166,168 @@
     if (state.spill.length) $('area-note').textContent += ' Also: ' + state.spill
       .map(x => `Chapter ${x.ch} has ${x.n} more house${x.n === 1 ? '' : 's'} in ${x.county} County`).join('; ') + '.';
     $('search').value = '';
-    renderResults('');
+    applyView(viewId, { updateUrl });
+  }
+
+  // ---- Views (js/views.js): which houses show, and how ----
+  const isList = () => !!state.view?.match;
+  const genderOk = h => state.gender === 'all' || (h.gender || '').startsWith(state.gender);
+  const shownHouses = () => isList() ? state.houses.filter(h => state.view.match(h) && genderOk(h)) : state.houses;
+  const viewOk = v => v.available(state.houses, state.region);
+  const reason = v => typeof v.unavailable === 'function' ? v.unavailable(state.houses, state.region) : (v.unavailable || 'Not available here');
+
+  function applyView(id, { updateUrl = true, fit = true } = {}) {
+    const fallback = Views.find(v => !v.match) || Views[Views.length - 1];
+    let view = Views.find(v => v.id === id);
+    if (!view || !viewOk(view)) view = fallback;
+    state.view = view;
+    clearSelection();
+    if (map.closePopup) map.closePopup();
+    $('view-title').textContent = view.title;
+    document.title = `${view.title} · ${menuName(state.region)} · Oxford House`;
+    $('list-view').hidden = !isList();
+    $('chapters-view').hidden = isList();
+    $('stats-more').hidden = isList();
+    renderTabs();
+    drawLayers();
+    if (isList()) renderList();
+    if (fit) fitShown();
+    if (updateUrl) setUrl();
+    renderResults($('search').value);
+  }
+
+  function drawLayers() {
+    state.layerGroup.clearLayers();
+    if (!isList()) {
+      // Chapter map: areas first so pins sit on top; hidden chapters stay hidden.
+      for (const ch of state.chapters.values()) if (ch.visible) {
+        state.layerGroup.addLayer(ch.layer);
+        if (ch.label) state.layerGroup.addLayer(ch.label);
+      }
+    }
+    for (const h of shownHouses()) {
+      if (!isList() && state.chapters.get(h.chapter)?.visible === false) continue;
+      h.marker.setIcon(iconFor(h, h === state.selected));
+      state.layerGroup.addLayer(h.marker);
+    }
+  }
+
+  // Frame the view on the region itself, so a far-off house (e.g. Wichita Falls) doesn't zoom the
+  // whole map out.
+  function fitShown() {
+    const center = [state.region.center[1], state.region.center[0]];
+    const near = shownHouses().filter(h => Geo.distanceKm(center, h.pt) <= (state.region.radiusKm || 60))
+      .map(h => [h.pt[1], h.pt[0]]);
+    if (near.length > 1) map.fitBounds(near, { ...panelPad(), maxZoom: 14 });
+    else if (near.length) map.setView(near[0], 13);
+    else map.setView(state.region.center, state.region.zoom);
+  }
+
+  function setUrl() {
+    const url = new URL(location.href);
+    url.searchParams.set('region', state.region.id);
+    url.searchParams.set('view', state.view.id);
+    if (state.selected) url.searchParams.set('house', state.selected.slug); else url.searchParams.delete('house');
+    history.replaceState(null, '', url);
+  }
+
+  function renderTabs() {
+    $('view-tabs').innerHTML = Views.map(v => {
+      const ok = viewOk(v);
+      return `<button type="button" role="tab" data-view="${esc(v.id)}" aria-selected="${v === state.view}"
+        ${ok ? '' : `disabled title="${esc(reason(v))}"`}>${esc(v.short)}</button>`;
+    }).join('');
+    $('view-tabs').querySelectorAll('button:not([disabled])').forEach(b =>
+      b.addEventListener('click', () => applyView(b.dataset.view)));
+  }
+
+  const TAGS = { 'Men': 'M', 'Women': 'W', 'Women & Children': 'W+C', 'Men & Children': 'M+C' };
+  const tagOf = h => TAGS[h.gender] || (h.gender || '').slice(0, 1);
+  const tagClass = h => ({ 'M': 'M', 'W': 'W', 'W+C': 'WC', 'M+C': 'MC' }[tagOf(h)] || '');
+  const telLink = (n, text = n) => `<a href="tel:${esc(n.replace(/[^\d+]/g, ''))}">${esc(text)}</a>`;
+
+  function renderList() {
+    const v = state.view;
+    const houses = shownHouses().sort(v.sort || ((a, b) => a.name.localeCompare(b.name)));
+    const sum = v.summary ? v.summary(houses, state.region, state.houses) : { big: houses.length, text: 'houses' };
+    const link = v.link?.(state.region);
+    $('view-summary').innerHTML = `
+      <div class="summary-top"><b>${esc(sum.big)}</b><span>${esc(sum.text)}</span></div>
+      ${sum.note ? `<p>${esc(sum.note)}</p>` : ''}
+      ${sum.warn ? `<p class="warn">${esc(sum.warn)}</p>` : ''}
+      ${link ? `<a class="summary-link" href="${esc(link.href)}">${esc(link.text)}</a>` : ''}`;
+    $('list-summary').textContent = houses.length ? `List of ${houses.length} house${houses.length === 1 ? '' : 's'}` : 'No houses match';
+    $('house-list').innerHTML = houses.map((h, i) => {
+      const phone = h.contactPhone || h.phone;
+      const vac = h.vacancy && v.id === 'vacancies'
+        ? (h.vacancy.stale ? `<span class="warn">Not updated since ${esc(h.vacancy.when || 'unknown')}</span>` : `Updated ${esc(h.vacancy.when)}`) : '';
+      return `<li data-i="${i}">
+        <div class="hl-top"><button type="button" class="hl-name">${esc(h.name)}</button>
+          <span class="tag ${tagClass(h)}">${esc(tagOf(h))}</span></div>
+        <div class="hl-detail">${esc(v.detail ? v.detail(h) : '')}</div>
+        <div class="hl-meta">${esc([h.address, h.city].filter(Boolean).join(', '))}${vac ? ' · ' + vac : ''}</div>
+        ${phone ? `<div class="hl-call">${telLink(phone, (h.contactPhone ? 'Call or text ' : 'Call ') + phone)}</div>` : ''}
+      </li>`;
+    }).join('');
+    $('house-list').querySelectorAll('.hl-name').forEach(b =>
+      b.addEventListener('click', () => selectHouse(houses[+b.closest('li').dataset.i])));
+  }
+
+  $('gender-filter').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    state.gender = b.dataset.g;
+    $('gender-filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    clearSelection();
+    drawLayers();
+    renderList();
+    fitShown();
+    renderResults($('search').value);
+  }));
+
+  // ---- Start window: pick an area, then what to see ----
+  function setupStart() {
+    const dlg = $('start');
+    $('start-regions').innerHTML = regions.filter(r => !r.hidden).map(r => `
+      <button type="button" class="opt" data-id="${esc(r.id)}">
+        <span class="opt-main"><b>${esc(menuName(r))}</b></span><span class="chev" aria-hidden="true">›</span>
+      </button>`).join('');
+    $('start-regions').querySelectorAll('.opt').forEach(b => b.addEventListener('click', async () => {
+      const r = regions.find(x => x.id === b.dataset.id);
+      b.classList.add('busy');
+      select.value = r.id;
+      await loadRegion(r, 'all', { updateUrl: false });
+      b.classList.remove('busy');
+      showViews();
+    }));
+    $('start-back').addEventListener('click', () => step('region'));
+    $('start-again').addEventListener('click', e => { e.preventDefault(); openStart(); });
+  }
+
+  function step(name) {
+    $('start-step-region').hidden = name !== 'region';
+    $('start-step-view').hidden = name !== 'view';
+    $(name === 'region' ? 'start-regions' : 'start-views').querySelector('.opt:not([disabled])')?.focus();
+  }
+
+  function showViews() {
+    $('start-area').textContent = menuName(state.region);
+    $('start-views').innerHTML = Views.map(v => {
+      const ok = viewOk(v);
+      return `<button type="button" class="opt" data-view="${esc(v.id)}" ${ok ? '' : 'disabled'}>
+        <span class="opt-main"><b>${esc(v.label)}</b><small>${esc(ok ? v.blurb : reason(v))}</small></span>
+        ${ok && v.count ? `<span class="opt-count">${esc(v.count(state.houses))}</span>` : ''}
+      </button>`;
+    }).join('');
+    $('start-views').querySelectorAll('.opt:not([disabled])').forEach(b => b.addEventListener('click', () => {
+      applyView(b.dataset.view);
+      $('start').close('chosen');
+    }));
+    step('view');
+  }
+
+  function openStart() {
+    step('region');
+    if (!$('start').open) $('start').showModal();
+    step('region');
   }
 
   function baseStyle(info) {
@@ -175,15 +346,36 @@
     });
   }
 
+  // List views: a green pin showing the house type (M, W, W+C).
+  function listPin(h, selected) {
+    return L.divIcon({
+      className: '',
+      html: `<div class="pin list-pin${selected ? ' selected' : ''}">${esc(tagOf(h))}</div>`,
+      iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11],
+    });
+  }
+
   function popupHtml(h) {
     const ch = state.chapters.get(h.chapter);
     const addr = [h.address, h.city, h.state, h.zip].filter(Boolean).join(', ');
+    const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr);
     return `<strong>${esc(h.name)}</strong><br>
       <span style="color:${ch?.info.color};font-weight:700">${esc(ch?.info.name || 'Chapter ' + h.chapter)}</span>
       <span class="popup-meta">${h.gender ? ' · ' + esc(h.gender) : ''}${h.beds ? ' · ' + esc(h.beds) + ' beds' : ''}</span>
-      <br><span class="popup-meta">${esc(addr)}</span>
+      <br><a class="popup-meta" href="${esc(maps)}" target="_blank" rel="noopener">${esc(addr)}</a>
+      ${vacancyLine(h)}
       ${paroleLine(h)}
-      ${h.phone ? `<br><span class="popup-meta">House phone</span> <a href="tel:${esc(h.phone)}">${esc(h.phone)}</a>` : ''}`;
+      ${h.contactPhone ? `<br><span class="popup-meta">Call or text</span> ${telLink(h.contactPhone)}` : ''}
+      ${h.phone ? `<br><span class="popup-meta">House phone</span> ${telLink(h.phone)}` : ''}`;
+  }
+
+  function vacancyLine(h) {
+    const v = h.vacancy;
+    if (!v) return '';
+    const label = v.has ? (v.beds ? `${v.beds} open bed${v.beds === 1 ? '' : 's'}` : 'Has vacancies') : 'No vacancies';
+    return `<br><span class="parole ${v.has ? 'open' : 'taken'}">${esc(label)}</span> <small${v.stale ? ' class="warn"' : ''}>(${
+      v.when ? (v.stale ? 'not updated since ' : 'updated ') + esc(v.when) : 'date unknown'})</small>${
+      v.interview ? `<br><span class="popup-meta">Interviews ${esc(v.interview)}</span>` : ''}`;
   }
 
   function paroleLine(h) {
@@ -192,17 +384,8 @@
   }
   function paroleOpen(h) { return (Geo.parole(h)?.open || 0) > 0; }
   function iconFor(h, selected = false) {
+    if (isList()) return listPin(h, selected);
     return pinIcon(h.chapter, state.chapters.get(h.chapter)?.info.color || '#777', selected, paroleOpen(h));
-  }
-
-  // Link to the open-parole-spots page (Fort Worth only, and only when there are recent answers).
-  function renderParole() {
-    const link = $('parole-link');
-    const checked = state.houses.map(h => Geo.parole(h)).filter(Boolean);
-    link.hidden = state.region.id !== 'fort-worth' || !checked.length;
-    if (link.hidden) return;
-    const spots = checked.reduce((n, p) => n + p.open, 0);
-    link.innerHTML = `<span class="dot"></span><span><b>${spots}</b> open parole spot${spots === 1 ? '' : 's'}</span><span class="go">See list →</span>`;
   }
 
   // Chapter chips (tap to hide/show) and, folded away, the houses/beds/dues table.
@@ -241,8 +424,10 @@
   function setChapterVisible(id, visible) {
     const ch = state.chapters.get(id);
     ch.visible = visible;
-    const layers = [ch.layer, ch.label, ...ch.markers].filter(Boolean);
-    layers.forEach(l => visible ? state.layerGroup.addLayer(l) : state.layerGroup.removeLayer(l));
+    if (!isList()) {
+      const layers = [ch.layer, ch.label, ...ch.markers].filter(Boolean);
+      layers.forEach(l => visible ? state.layerGroup.addLayer(l) : state.layerGroup.removeLayer(l));
+    }
     $('legend').querySelector(`[data-ch="${CSS.escape(id)}"]`)?.setAttribute('aria-pressed', visible);
   }
 
@@ -270,14 +455,16 @@
       const prev = state.selected;
       prev.marker.setIcon(iconFor(prev));
     }
+    // A house this view doesn't show (e.g. from an old link): switch to the full map first.
+    if (isList() && !shownHouses().includes(h)) applyView('all', { fit: false });
     state.selected = h;
     const ch = state.chapters.get(h.chapter);
-    if (ch && !ch.visible) {
+    if (!isList() && ch && !ch.visible) {
       setChapterVisible(h.chapter, true);
       renderLegend();
     }
     h.marker.setIcon(iconFor(h, true));
-    highlightChapter(h.chapter);
+    if (!isList()) highlightChapter(h.chapter);
     if (pan) {
       map.setView(h.marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: false });
       // Nudge the house out from under the panel.
@@ -290,12 +477,10 @@
       title: h.name,
       chapter: ch?.info.name || `Chapter ${h.chapter}`,
       meta: [[h.address, h.city].filter(Boolean).join(', '), h.gender, h.beds && `${h.beds} beds`].filter(Boolean).join(' · '),
-      note: Geo.parole(h) && `${Geo.parole(h).label} (checked ${Geo.parole(h).when})`,
+      note: (isList() && state.view.detail) ? state.view.detail(h)
+        : Geo.parole(h) && `${Geo.parole(h).label} (checked ${Geo.parole(h).when})`,
     });
-    const url = new URL(location.href);
-    url.searchParams.set('region', state.region.id);
-    url.searchParams.set('house', h.slug);
-    history.replaceState(null, '', url);
+    setUrl();
   }
 
   function showSelection({ color, title, chapter, meta, note }) {
@@ -310,6 +495,7 @@
   }
 
   function clearSelection() {
+    if (state.selected?.marker) state.selected.marker.setIcon(iconFor(state.selected));
     state.selected = null;
     $('selection').hidden = true;
     if (state.lookupMarker) { map.removeLayer(state.lookupMarker); state.lookupMarker = null; }
@@ -336,7 +522,7 @@
   function renderResults(q) {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     currentResults = terms.length
-      ? state.houses.filter(h => {
+      ? shownHouses().filter(h => {
           const hay = `${h.name} ${h.address} ${h.city} ${h.zip} chapter ${h.chapter} ${h.gender}`.toLowerCase();
           return terms.every(t => hay.includes(t));
         }).slice(0, 12)
@@ -345,7 +531,8 @@
     $('results').innerHTML = currentResults.map((h, i) => {
       const color = state.chapters.get(h.chapter)?.info.color || '#777';
       return `<li data-i="${i}">
-        <div class="pin" style="background:${color};flex:none">${esc(h.chapter)}</div>
+        ${isList() ? `<div class="pin list-pin" style="flex:none">${esc(tagOf(h))}</div>`
+                   : `<div class="pin" style="background:${color};flex:none">${esc(h.chapter)}</div>`}
         <div>${esc(h.name)}<small>${esc([h.address, h.city].filter(Boolean).join(', '))}</small></div>
       </li>`;
     }).join('');
@@ -353,7 +540,7 @@
       li.addEventListener('click', () => selectHouse(currentResults[+li.dataset.i])));
 
     const btn = $('lookup-btn');
-    btn.hidden = !q.trim();
+    btn.hidden = !q.trim() || isList();
     btn.textContent = `Which chapter is “${q.trim()}” in? (look up address)`;
   }
 
@@ -431,4 +618,14 @@
     }
     return { id: best.chapter, nearest: best, note: `Approximate: nearest house is ${where}.` };
   }
+
+  // ---- Start (last, so every helper above is ready) ----
+  select.value = startRegion.id;
+  await loadRegion(startRegion, params.get('view') || 'all', { updateUrl: !!urlRegion });
+  if (params.get('house')) {
+    const h = state.houses.find(h => h.slug === params.get('house'));
+    if (h) selectHouse(h);
+  }
+  setupStart();
+  if (!urlRegion) openStart();
 })();

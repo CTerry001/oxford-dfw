@@ -22,7 +22,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from import_oxfordvacancies import fetch_state  # noqa: E402
+from import_oxfordvacancies import fetch_state, find_in_source, source_index  # noqa: E402
 
 FIELDS = ["name", "contact_name", "contact_phone", "contact_notes", "house_phone", "open_beds", "site_updated"]
 norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower())
@@ -32,9 +32,7 @@ def main(houses_path, out_path, public_path=None):
     with open(houses_path, newline="", encoding="utf-8") as f:
         houses = list(csv.DictReader(f))
     source = fetch_state()
-    by_name = {}
-    for h in source:
-        by_name.setdefault(norm(h.get("n")), []).append(h)
+    by_name = source_index(source)
 
     old = {}
     if os.path.exists(out_path):
@@ -43,10 +41,7 @@ def main(houses_path, out_path, public_path=None):
 
     rows, missing, changes = [], [], []
     for house in houses:
-        found = by_name.get(norm(house["name"]), [])
-        # Same name elsewhere in Texas: pick the one with this house's ZIP.
-        same_zip = [h for h in found if house["zip"] and house["zip"] in (h.get("a") or "")]
-        src = (same_zip or found)[0] if len(same_zip) == 1 or len(found) == 1 else None
+        src = find_in_source(house, by_name)
         if not src:
             missing.append(house["name"])
             rows.append({"name": house["name"], "house_phone": house.get("phone", "")})
