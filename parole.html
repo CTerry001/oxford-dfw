@@ -12,7 +12,9 @@
     Weekly flyer: only the houses with an open parole spot, with address and phone.
     parole.html?region=fort-worth  (default). Spots come from the parole/parole_date columns
     (scripts/apply_parole.py). Phone: the house's contact number from private/<region>-contacts.csv
-    (scripts/fetch_contacts.py; git-ignored, so only exists on this computer), else the house phone.
+    (scripts/fetch_contacts.py; git-ignored, so only exists on this computer), else the public weekly
+    numbers file (region.contactPhonesCsv, refreshed every Monday by the robot). The house phone is used
+    only for a house with no contact number listed at all, and is then labelled "house phone".
   -->
   <style>
     @page { size: letter; margin: 0; }
@@ -118,12 +120,20 @@
     const region = regions.find(r => r.id === (params.get('region') || 'fort-worth')) || regions[0];
     const houses = Geo.parseCsv(await fetch(region.housesCsv).then(r => r.text()));
 
-    // Contact numbers (answered far more often than house phones). Private file, local only.
+    // Contact numbers (answered far more often than house phones), never house phones when a contact
+    // number exists. Freshest first: the private file from fetch_contacts.py (this computer only), then
+    // the public numbers-only file the weekly robot refreshes.
     let contacts = {};
-    try {
-      const r = await fetch(`private/${region.id}-contacts.csv`);
-      if (r.ok) for (const c of Geo.parseCsv(await r.text())) contacts[c.name] = c;
-    } catch (e) { /* not on this computer: fall back to house phones */ }
+    const addContacts = async url => {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) return;
+        for (const c of Geo.parseCsv(await r.text()))
+          if (c.contact_phone && !contacts[c.name]) contacts[c.name] = c;
+      } catch (e) { /* missing: try the next source */ }
+    };
+    await addContacts(`private/${region.id}-contacts.csv`);
+    if (region.contactPhonesCsv) await addContacts(region.contactPhonesCsv);
     document.body.dataset.phones = Object.keys(contacts).length ? 'contact' : 'house';
 
     const cityName = c => c === 'Watagua' ? 'Watauga' : c;
@@ -167,13 +177,13 @@
       list.innerHTML = open.map((h, i) => {
         const [cls, label] = tagFor(h.gender);
         const c = contacts[h.name];
-        const phone = c?.contact_phone || h.phone;
+        const phone = c?.contact_phone || h.phone;  // house phone only if no contact number is listed
         return `<article class="house">
           <div class="num">${i + 1}</div>
           <div class="top"><span class="name">${esc(h.name)}</span><span class="tag ${cls}">${label}</span>
             <span class="spots">${h.p.open > 1 ? h.p.open + ' SPOTS' : '1 SPOT'}</span></div>
           <div class="addr">${esc(shortStreet(h.address))}, ${esc(cityName(h.city))} ${esc(h.zip)}</div>
-          <div class="phone">${esc(phone)}${c?.contact_name ? '' : '<small>house phone</small>'}</div>
+          <div class="phone">${esc(phone)}${c?.contact_phone ? '' : '<small>house phone</small>'}</div>
         </article>`;
       }).join('');
     }

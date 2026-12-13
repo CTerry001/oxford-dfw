@@ -129,10 +129,14 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   are not parole spots (a house can have open beds while its parole spot is taken).
 - **The weekly steps are in the project skill `weekly-parole-spots`** (`.claude/skills/`, git-ignored because
   it points at private data). In short: refresh contacts → update the sheet → owner texts/calls → publish → flyer.
-- The owner texts or calls each Fort Worth house weekly using a private Google Sheet, "Fort Worth Parole Spot
+- The owner asks each Fort Worth house weekly using a private Google Sheet, "Fort Worth Parole Spot
   Calls" (link in Claude's memory, never in this repo). It has contact names/phones from oxfordvacancies.com,
-  because house phones go unanswered. Columns J (Open / Taken / No answer), K (count, Downey only),
-  M (date called), O (OK to text).
+  because house phones go unanswered. Since 2026-12-13 an Apps Script in that sheet texts every house once
+  from the owner's own phone and logs the replies (P sent, Q reply, R reply time); answers from the Citywide
+  group chat or calls are typed into J (Open / No / Taken), which wins over the reply. K (count, Downey only),
+  M (date called), O (OK to text). Setup details are in the skill.
+- **Answers never carry over** (owner, 2026-12-13): every week clear J, K, M, N before texting, and a house with
+  no answer this week shows nothing.
 - Texting consent: all Fort Worth and Burleson houses agreed at a local meeting (reported 2026-12-03).
   Big Bend (Wichita Falls) and any new house: ask first.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
@@ -141,7 +145,8 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   contact names and cell numbers must never be committed.
 - To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
   `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
-  (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD). "No answer" keeps the old answer.
+  (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD), from J first, else the text reply (a yes without
+  "full"/"using"/"no", the same rule as the sheet's counters). No answer or an unclear one clears the house.
 - The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): a small green dot on
   the pin, a line in the popup, and the **Parole** view (`?view=parole`; greyed out when there are no answers
   from the last 14 days). Nothing shows when there's no data.
@@ -157,10 +162,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   Check `data-phones="contact"`, `data-fit="overflow=false"`, `data-truncated=""`, 1 page, QR decodes.
   `print.html?parole=1` is the older all-houses version without phones.
 - CSV column names must be lowercase-safe: `Geo.parseCsv` lowercases headers.
-- Twilio texting: the owner has a Twilio account and is registering as a Sole Proprietor (2026-12-03).
-  `privacy.html` and `terms.html` exist for that registration (Twilio checks them; keep the SMS section,
-  "Message and data rates may apply", STOP/HELP, and the no-sharing sentence). The plan, costs and the
-  prepared registration answers are in the `weekly-parole-spots` skill. Not built yet.
+- Twilio texting: shelved on 2026-12-13 (texts now go from the owner's phone instead). `privacy.html` and
+  `terms.html` were made for that registration; keep them (SMS section, "Message and data rates may apply",
+  STOP/HELP, the no-sharing sentence). The prepared answers stay in the `weekly-parole-spots` skill.
 
 ## Open items (decided against or still pending)
 - Region by visitor IP: decided against (inaccurate at Fort Worth vs. Dallas distance, privacy cost).
