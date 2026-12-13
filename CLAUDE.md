@@ -148,8 +148,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD), from J first, else the text reply (a yes without
   "full"/"using"/"no", the same rule as the sheet's counters). No answer or an unclear one clears the house.
 - The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): a small green dot on
-  the pin, a line in the popup, and the **Parole** view (`?view=parole`; greyed out when there are no answers
-  from the last 14 days). Nothing shows when there's no data.
+  the pin, a line in the popup, and the **Parole** view (`?view=parole`). **The Parole view is never greyed out
+  for Fort Worth** (owner, 2026-12-13; any region with `parolePage`): with no recent answers it says this week's
+  answers aren't in yet. Other areas stay greyed out ("Not tracked in this area yet") until they have data.
 - **Web page `oxfordchapters.com/fw-parole/`** (`fw-parole/index.html`, owner's request 2026-12-03): only houses
   with an open spot, with address, Call and Directions buttons, a Men/Women filter and a map folded away.
   It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. Its phone number is each house's

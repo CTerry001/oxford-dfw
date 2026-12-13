@@ -50,8 +50,10 @@ window.Views = (() => {
       short: 'Parole',
       title: 'Parole Spots',
       blurb: 'Houses with an open parole spot this week',
-      available: houses => houses.some(h => Geo.parole(h)),
-      unavailable: (houses, region) => region.parolePage ? 'No answers yet this week' : 'Not tracked in this area yet',
+      // Always open in areas where the owner tracks parole spots (region.parolePage: Fort Worth),
+      // even between weekly rounds; elsewhere only when there's data (owner, 2026-12-13).
+      available: (houses, region) => !!region?.parolePage || houses.some(h => Geo.parole(h)),
+      unavailable: 'Not tracked in this area yet',
       count: houses => plural(houses.reduce((n, h) => n + paroleOpen(h), 0), 'open spot'),
       match: h => paroleOpen(h) > 0,
       detail: h => `${Geo.parole(h).label} · checked ${Geo.parole(h).when}`,
@@ -61,7 +63,8 @@ window.Views = (() => {
         return {
           big: spots,
           text: `open parole spot${spots === 1 ? '' : 's'}`,
-          note: last ? `We ask every house each week. Updated ${last.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}.` : '',
+          note: last ? `We ask every house each week. Updated ${last.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}.`
+            : 'We ask every house each week. This week\'s answers aren\'t in yet.',
         };
       },
       link: region => region.parolePage && { href: region.parolePage, text: 'Open the full-page list →' },
