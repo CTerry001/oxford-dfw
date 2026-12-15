@@ -160,9 +160,10 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   **contact phone** from `data/fort-worth/contact-phones.csv` (owner's decision 2026-12-03: show the same contact
   number oxfordvacancies.com lists publicly, refreshed weekly). That file holds house name + number only, never
   contact names or notes. Refresh it with the third argument of `scripts/fetch_contacts.py` before each publish.
-- Weekly flyer for the community: `parole.html` → `private/fort-worth-open-parole-spots-<date>.pdf` (also
+- Weekly flyer for the community: `parole.html` → `private/fort-worth-open-parole-spots-<date>.png` (also
   copied to ~/Downloads). Only houses with an open spot, each with address and contact phone (read from
-  `private/`; falls back to the house phone). Because of the contact numbers, the PDF stays out of the repo.
+  `private/`; falls back to the house phone). Because of the contact numbers, the image stays out of the repo.
+  **The flyer is always delivered as a PNG image, never a PDF** (owner, 2026-12-14); any PDF is only a temporary step.
   Check `data-phones="contact"`, `data-fit="overflow=false"`, `data-truncated=""`, 1 page, QR decodes.
   `print.html?parole=1` is the older all-houses version without phones.
 - CSV column names must be lowercase-safe: `Geo.parseCsv` lowercases headers.
