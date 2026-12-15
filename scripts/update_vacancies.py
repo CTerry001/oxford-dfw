@@ -18,6 +18,11 @@ Regions that share a house list (Dallas, Collin, Denton) share one file.
 For a region with a "contactPhonesCsv" it also refreshes that file: house name + the contact phone
 oxfordvacancies.com lists publicly (numbers only, never names; owner's decision 2026-12-03).
 
+It also keeps every house's men/women type in sync: if oxfordvacancies.com lists a house as a different
+type than our houses.csv (e.g. Lake Worth was "Women" here but is a men's house, found 2026-12-14),
+houses.csv is updated and a "TYPE CHANGED" line is printed. data/corrections.csv rows with field "gender"
+still win, for the rare case where the source itself is wrong.
+
 Only houses already in the region's houses.csv are written: a new house still needs adding by hand
 (with its chapter from the owner). The script prints any it notices.
 """
@@ -30,7 +35,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, HERE)
-from import_oxfordvacancies import fetch_state, find_in_source, source_index, _norm  # noqa: E402
+from import_oxfordvacancies import (  # noqa: E402
+    GENDER, apply_corrections, fetch_state, find_in_source, load_corrections, source_index, _norm)
 
 FIELDS = ["name", "has_vacancy", "interview", "updated", "pulled"]
 
@@ -55,12 +61,41 @@ def write_csv(path, header, rows):
         w.writerows(rows)
 
 
+def sync_types(houses_path, by_name, corrections):
+    """Make each house's gender (Men / Women / Women & Children / Men & Children) match the source."""
+    with open(os.path.join(ROOT, houses_path), newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        fields, houses = reader.fieldnames, list(reader)
+    changed = []
+    for house in houses:
+        src = find_in_source(house, by_name)
+        if not src or not src.get("g"):
+            continue
+        want = {"name": house["name"], "gender": GENDER.get(src["g"], src["g"])}
+        apply_corrections(want, corrections)
+        if want["gender"] != house.get("gender"):
+            changed.append(f"  TYPE CHANGED: {house['name']}: {house.get('gender')} -> {want['gender']}")
+            house["gender"] = want["gender"]
+    if changed:
+        with open(os.path.join(ROOT, houses_path), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(houses)
+    print(f"{houses_path}: {len(changed)} house types changed")
+    for c in changed:
+        print(c)
+
+
 def main():
     with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)["regions"]
     source = fetch_state()
     by_name = source_index(source)
     today = datetime.date.today().isoformat()
+
+    corrections = load_corrections()
+    for path in dict.fromkeys(r["housesCsv"] for r in regions if r.get("housesCsv")):
+        sync_types(path, by_name, corrections)
 
     done = set()
     for region in regions:

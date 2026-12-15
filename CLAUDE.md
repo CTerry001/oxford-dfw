@@ -108,6 +108,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   ever appears, add an `open_beds` column: the map shows it when present.
 - A house's listing not updated in 30+ days is flagged "Not updated since …"; if the whole file is 10+ days
   old (robot broken), the vacancies view says the list may be out of date.
+- The robot also keeps each house's **type** (Men / Women / Women & Children) matching oxfordvacancies.com and
+  prints "TYPE CHANGED" lines (added 2026-12-14 after Lake Worth showed as a women's house for weeks; it's a
+  men's house). If the source itself is wrong, add a `gender` row to `data/corrections.csv`: it wins.
 - New houses on oxfordvacancies.com aren't added automatically (they need a chapter from the owner); the
   robot's log prints "NEW HOUSE?" lines.
 
