@@ -209,7 +209,7 @@
     if (mapWrap.style.display !== 'none') {
       const map = L.map('map', { zoomControl: false, zoomSnap: 0.1, fadeAnimation: false, zoomAnimation: false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
-      open.forEach((h, i) => L.marker([h.lat, h.lng], { icon: L.divIcon({ className: '', iconSize: [21, 21], iconAnchor: [10.5, 10.5],
+      const markers = open.map((h, i) => L.marker([h.lat, h.lng], { icon: L.divIcon({ className: '', iconSize: [21, 21], iconAnchor: [10.5, 10.5],
         html: `<div class="pin">${i + 1}</div>` }) }).addTo(map));
       const center = [region.center[1], region.center[0]];
       const near = open.filter(h => Geo.distanceKm(center, [h.lng, h.lat]) <= 60);
@@ -218,6 +218,24 @@
       map.invalidateSize();
       if (pts.length > 1) map.fitBounds(pts, { padding: [36, 36], maxZoom: 14 });
       else map.setView(pts[0] || [region.center[0], region.center[1]], 13);
+      // Nearby houses (e.g. Feather + Hedgewood) would print one pin on top of the other: nudge
+      // overlapping pins apart just enough that every number can be read.
+      const GAP = 24;
+      const xy = markers.map(m => map.latLngToContainerPoint(m.getLatLng()));
+      for (let pass = 0; pass < 30; pass++) {
+        let moved = false;
+        for (let i = 0; i < xy.length; i++) for (let j = i + 1; j < xy.length; j++) {
+          let dx = xy[j].x - xy[i].x, dy = xy[j].y - xy[i].y, d = Math.hypot(dx, dy);
+          if (d >= GAP) continue;
+          if (d < 0.01) { dx = 0; dy = 1; d = 1; }
+          const push = (GAP - d) / 2 + 0.5;
+          xy[i] = L.point(xy[i].x - dx / d * push, xy[i].y - dy / d * push);
+          xy[j] = L.point(xy[j].x + dx / d * push, xy[j].y + dy / d * push);
+          moved = true;
+        }
+        if (!moved) break;
+      }
+      markers.forEach((m, i) => m.setLatLng(map.containerPointToLatLng(xy[i])));
       const far = open.filter(h => !near.includes(h));
       if (far.length) {  // e.g. Big Bend in Wichita Falls: listed, but kept off the map so it stays zoomed in
         const note = L.control({ position: 'bottomleft' });

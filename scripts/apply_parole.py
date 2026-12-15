@@ -14,7 +14,7 @@ The "Parole spot" column wins over the text reply, as in the sheet's own counter
                    except Downey, which can have more).
 - "Taken"/"No"  -> parole = 0.
 - Blank         -> read the text reply: open if it reads as a yes ("yes", "yeah", "we do", "opening",
-                   "has one") and doesn't say "full", "using" or "no"; 0 if it says no/full/using;
+                   "has one") and doesn't say "full", "using", "taken" or "no"; 0 if it says no/full/using/taken;
                    anything else (e.g. "let me check") is printed as CHECK and skipped.
 - Date: "Date called", else the reply's date, else today.
 - No answer at all (or an unclear one) -> the house's old answer is cleared, so the map shows
@@ -40,7 +40,7 @@ def parse_date(s):
 
 
 YES = re.compile(r"\b(yes|yeah|we do|opening|has one)\b", re.I)
-NO = re.compile(r"\b(no|full|using)\b", re.I)
+NO = re.compile(r"\b(no|full|using|taken)\b", re.I)
 
 
 def read_reply(reply):
