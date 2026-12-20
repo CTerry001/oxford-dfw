@@ -55,168 +55,14 @@
       "parolePage": "fw-parole/"
     },
     {
-      "id": "dallas",
-      "name": "Dallas County",
-      "menuName": "Dallas Area",
+      "id": "dallas-area",
+      "name": "Dallas Citywide",
       "center": [
-        32.82,
-        -96.78
-      ],
-      "zoom": 11,
-      "counties": [
-        "Dallas"
-      ],
-      "chapters": [
-        {
-          "id": "2",
-          "name": "Chapter 2",
-          "color": "#d7263d"
-        },
-        {
-          "id": "3",
-          "name": "Chapter 3",
-          "color": "#1b998b"
-        },
-        {
-          "id": "4",
-          "name": "Chapter 4",
-          "color": "#2e5eaa"
-        },
-        {
-          "id": "16",
-          "name": "Chapter 16",
-          "color": "#f18f01"
-        },
-        {
-          "id": "23",
-          "name": "Chapter 23",
-          "color": "#5b8c2a"
-        },
-        {
-          "id": "24",
-          "name": "Chapter 24",
-          "color": "#e0457b"
-        },
-        {
-          "id": "34",
-          "name": "Chapter 34",
-          "color": "#0097b2"
-        },
-        {
-          "id": "35",
-          "name": "Chapter 35",
-          "color": "#8c564b"
-        },
-        {
-          "id": "42",
-          "name": "Chapter 42",
-          "color": "#4a3aa8"
-        },
-        {
-          "id": "43",
-          "name": "Chapter 43",
-          "color": "#2f4f4f"
-        }
-      ],
-      "housesCsv": "data/dallas/houses.csv",
-      "countiesJson": "data/dallas/counties.json",
-      "sampleData": false,
-      "radiusKm": 200,
-      "vacanciesCsv": "data/dallas/vacancies.csv"
-    },
-    {
-      "id": "collin",
-      "name": "Collin County",
-      "menuName": "Collin Area",
-      "center": [
-        33.0,
+        33.1,
         -96.75
       ],
-      "zoom": 12,
-      "counties": [
-        "Collin"
-      ],
-      "chapters": [
-        {
-          "id": "2",
-          "name": "Chapter 2",
-          "color": "#d7263d"
-        },
-        {
-          "id": "3",
-          "name": "Chapter 3",
-          "color": "#1b998b"
-        },
-        {
-          "id": "22",
-          "name": "Chapter 22",
-          "color": "#8e44ad"
-        }
-      ],
-      "housesCsv": "data/dallas/houses.csv",
-      "countiesJson": "data/dallas/counties.json",
-      "sampleData": false,
+      "zoom": 9,
       "radiusKm": 200,
-      "vacanciesCsv": "data/dallas/vacancies.csv"
-    },
-    {
-      "id": "denton",
-      "name": "Denton County",
-      "menuName": "Denton Area",
-      "center": [
-        33.12,
-        -97.05
-      ],
-      "zoom": 11,
-      "counties": [
-        "Denton"
-      ],
-      "chapters": [
-        {
-          "id": "24",
-          "name": "Chapter 24",
-          "color": "#e0457b"
-        },
-        {
-          "id": "39",
-          "name": "Chapter 39",
-          "color": "#a68a00"
-        }
-      ],
-      "housesCsv": "data/dallas/houses.csv",
-      "countiesJson": "data/dallas/counties.json",
-      "sampleData": false,
-      "radiusKm": 200,
-      "vacanciesCsv": "data/dallas/vacancies.csv"
-    },
-    {
-      "id": "midland-odessa",
-      "name": "Midland\u2013Odessa",
-      "center": [
-        31.952,
-        -102.2222
-      ],
-      "zoom": 11,
-      "housesCsv": "data/midland-odessa/houses.csv",
-      "sampleData": false,
-      "chapters": [
-        {
-          "id": "32",
-          "name": "Chapter 32",
-          "color": "#d7263d"
-        }
-      ],
-      "vacanciesCsv": "data/midland-odessa/vacancies.csv"
-    },
-    {
-      "id": "dallas-area",
-      "name": "Dallas \u00b7 Denton \u00b7 Collin",
-      "center": [
-        32.85,
-        -96.8
-      ],
-      "zoom": 10,
-      "radiusKm": 80,
       "housesCsv": "data/dallas/houses.csv",
       "boundaries": "data/dallas/chapters.geojson",
       "sampleData": false,
@@ -297,25 +143,166 @@
           ]
         }
       ],
-      "hidden": true,
       "vacanciesCsv": "data/dallas/vacancies.csv",
-      "flyerName": "Dallas Citywide",
-      "flyerNote": "Dallas County houses were all texted; Collin, Denton &amp; Grayson only if they answered in the Citywide chat."
+      "flyerNote": "Dallas County houses were all texted; Collin, Denton &amp; Grayson only if they answered in the Citywide chat.",
+      "menuName": "Dallas Citywide"
     },
     {
-      "id": "grayson",
-      "name": "Grayson County",
-      "menuName": "Grayson Area",
+      "id": "dallas",
+      "name": "Dallas County",
+      "menuName": "Dallas Area",
       "center": [
-        33.7,
-        -96.58
+        32.82,
+        -96.78
+      ],
+      "zoom": 11,
+      "counties": [
+        "Dallas"
+      ],
+      "chapters": [
+        {
+          "id": "2",
+          "name": "Chapter 2",
+          "color": "#d7263d"
+        },
+        {
+          "id": "3",
+          "name": "Chapter 3",
+          "color": "#1b998b"
+        },
+        {
+          "id": "4",
+          "name": "Chapter 4",
+          "color": "#2e5eaa"
+        },
+        {
+          "id": "16",
+          "name": "Chapter 16",
+          "color": "#f18f01"
+        },
+        {
+          "id": "23",
+          "name": "Chapter 23",
+          "color": "#5b8c2a"
+        },
+        {
+          "id": "24",
+          "name": "Chapter 24",
+          "color": "#e0457b"
+        },
+        {
+          "id": "34",
+          "name": "Chapter 34",
+          "color": "#0097b2"
+        },
+        {
+          "id": "35",
+          "name": "Chapter 35",
+          "color": "#8c564b"
+        },
+        {
+          "id": "42",
+          "name": "Chapter 42",
+          "color": "#4a3aa8"
+        },
+        {
+          "id": "43",
+          "name": "Chapter 43",
+          "color": "#2f4f4f"
+        }
+      ],
+      "housesCsv": "data/dallas/houses.csv",
+      "countiesJson": "data/dallas/counties.json",
+      "sampleData": false,
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv",
+      "hidden": true
+    },
+    {
+      "id": "collin",
+      "name": "Collin County",
+      "menuName": "Collin Area",
+      "center": [
+        33.0,
+        -96.75
       ],
       "zoom": 12,
-      "hidden": true,
-      "housesCsv": "data/grayson/houses.csv",
+      "counties": [
+        "Collin"
+      ],
+      "chapters": [
+        {
+          "id": "2",
+          "name": "Chapter 2",
+          "color": "#d7263d"
+        },
+        {
+          "id": "3",
+          "name": "Chapter 3",
+          "color": "#1b998b"
+        },
+        {
+          "id": "22",
+          "name": "Chapter 22",
+          "color": "#8e44ad"
+        }
+      ],
+      "housesCsv": "data/dallas/houses.csv",
+      "countiesJson": "data/dallas/counties.json",
       "sampleData": false,
-      "chapters": [],
-      "vacanciesCsv": "data/grayson/vacancies.csv"
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv",
+      "hidden": true
+    },
+    {
+      "id": "denton",
+      "name": "Denton County",
+      "menuName": "Denton Area",
+      "center": [
+        33.12,
+        -97.05
+      ],
+      "zoom": 11,
+      "counties": [
+        "Denton"
+      ],
+      "chapters": [
+        {
+          "id": "24",
+          "name": "Chapter 24",
+          "color": "#e0457b"
+        },
+        {
+          "id": "39",
+          "name": "Chapter 39",
+          "color": "#a68a00"
+        }
+      ],
+      "housesCsv": "data/dallas/houses.csv",
+      "countiesJson": "data/dallas/counties.json",
+      "sampleData": false,
+      "radiusKm": 200,
+      "vacanciesCsv": "data/dallas/vacancies.csv",
+      "hidden": true
+    },
+    {
+      "id": "midland-odessa",
+      "name": "Midland\u2013Odessa",
+      "center": [
+        31.952,
+        -102.2222
+      ],
+      "zoom": 11,
+      "housesCsv": "data/midland-odessa/houses.csv",
+      "sampleData": false,
+      "chapters": [
+        {
+          "id": "32",
+          "name": "Chapter 32",
+          "color": "#d7263d"
+        }
+      ],
+      "vacanciesCsv": "data/midland-odessa/vacancies.csv"
     }
   ]
 }

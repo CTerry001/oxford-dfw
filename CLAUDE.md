@@ -32,15 +32,14 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 
 **Map defaults**
 - **Fort Worth stays first** in the area list and is what shows behind the start window. Do not change that.
-- Dallas, Collin and Denton are **separate menu entries by county** (owner's request, 2026-11-21): ids
-  `dallas`, `collin`, `denton`. All three read `data/dallas/houses.csv` and filter with `"counties"` +
-  `data/dallas/counties.json`. Chapters 2, 3 and 24 span counties; each county view shows only its own
-  houses plus a note ("Chapter 24 has 2 more houses in Dallas County"). A hidden `dallas-area` region
-  holds all 95 houses for `worksheet.html` and `meetup.html`. Fort Worth stays first, so it's the default.
-  Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 39, 42, 43) came from the owner's meetup sheet. Hillcrest Oaks
-  is confirmed to be in no chapter. Dallas-area dues rates are unknown, so none are shown.
-- **Grayson County** (id `grayson`, added 2026-12-20, hidden): 3 houses (Denison, Sherman), chapters unknown.
-  Denison's and Patriot's pins/addresses look off (check_addresses flags); not changed yet.
+- **Dallas Citywide is ONE menu entry** (owner, 2026-12-20: "one simplified view... KISS"): id `dallas-area`, all
+  98 houses of Dallas, Collin, Denton and Grayson counties (the Dallas Citywide chat's area) in `data/dallas/houses.csv`,
+  with `data/dallas/counties.json` naming each house's county. The old county areas `dallas`, `collin`, `denton` are
+  hidden (no menu entry) but still open by link, because printed handouts' QR codes use them. Don't add more Dallas
+  menu entries. Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 39, 42, 43) came from the owner's meetup sheet; Grayson's
+  3 houses (Denison, Sherman) and Hillcrest Oaks have no chapter (gray "?" pins). Denison's and Patriot's pins/addresses
+  look off (check_addresses flags); not changed yet. Dallas-area dues rates are unknown, so none are shown.
+  Fort Worth stays first, so it's the default.
 - **Midland–Odessa** (id `midland-odessa`, added 2026-11-21): 9 houses in Midland + Ector counties, all
   Chapter 32 (from the owner). Dues rate unknown. Re-import with
   `python3 scripts/import_oxfordvacancies.py data/midland-odessa/houses.csv Midland Ector`.
@@ -148,8 +147,8 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   Dallas has its own private sheet and texting script, with different wording (details in the skill).
 - **Dallas Citywide** (first round 2026-12-20; Dallas, Collin, Denton and Grayson counties, per the Citywide chat):
   answers go into `data/dallas/houses.csv` with the same `apply_parole.py`, so the Parole view lights up in the
-  Dallas, Collin and Denton areas. Flyer: `parole.html?region=dallas-area` (title and coverage note come from
-  `flyerName` / `flyerNote` in regions.json) → `private/dallas-open-parole-spots-<date>.png`; contacts from
+  Dallas Citywide area. Flyer: `parole.html?region=dallas-area` (optional coverage note: `flyerNote` in regions.json;
+  it describes 2026-12-20's partial round, so update or delete it next round) → `private/dallas-open-parole-spots-<date>.png`; contacts from
   `private/dallas-area-contacts.csv`. No public Dallas contact-numbers file or /dallas-parole page yet.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
   private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv` (the weekly robot also refreshes the
@@ -193,7 +192,7 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 ## Useful commands
 ```sh
 python3 scripts/update_vacancies.py                                                      # what the Monday robot runs
-python3 scripts/import_oxfordvacancies.py data/dallas/houses.csv Dallas Denton Collin   # refresh houses, keeps chapters + corrections
+python3 scripts/import_oxfordvacancies.py data/dallas/houses.csv Dallas Denton Collin Grayson   # refresh houses, keeps chapters + corrections
 python3 scripts/check_addresses.py data/fort-worth/houses.csv data/dallas/houses.csv    # ~5 min, writes address_check.csv
 python3 scripts/geocode.py data/<region>/houses.csv                                     # fill missing lat/lng for hand-added houses
 ```
