@@ -95,7 +95,8 @@
       <div class="qr"></div>
       <div class="foot-main">
         <b>Spots change every week. Call or text before going.</b><br>
-        Each house has 1 parole spot (Downey can have more).<br>
+        <span id="per-house">Each house has 1 parole spot (Downey can have more).</span><br>
+        <span id="flyer-note"></span>
         All houses &amp; chapters: <span class="url" id="site-url"></span>
       </div>
       <div class="foot-side">
@@ -143,7 +144,9 @@
     const latest = checked.length ? new Date(Math.max(...checked.map(p => p.checked))) : null;
     const fmt = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-    const area = region.id === 'fort-worth' ? 'Fort Worth & Burleson' : region.name;
+    const area = region.id === 'fort-worth' ? 'Fort Worth & Burleson' : (region.flyerName || region.name);
+    if (region.id !== 'fort-worth') document.getElementById('per-house').textContent = 'Each house has 1 parole spot.';
+    if (region.flyerNote) document.getElementById('flyer-note').innerHTML = region.flyerNote + '<br>';
     document.getElementById('eyebrow').textContent = `Oxford House · ${area}` + (latest ? ` · Updated ${fmt(latest)}` : '');
     document.getElementById('n-spots').textContent = open.reduce((n, h) => n + h.p.open, 0);
     document.getElementById('checked').textContent = latest ? `Checked with each house by phone/text, ${fmt(latest)}` : 'Not checked yet';

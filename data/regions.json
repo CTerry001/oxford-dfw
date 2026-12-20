@@ -298,7 +298,24 @@
         }
       ],
       "hidden": true,
-      "vacanciesCsv": "data/dallas/vacancies.csv"
+      "vacanciesCsv": "data/dallas/vacancies.csv",
+      "flyerName": "Dallas Citywide",
+      "flyerNote": "Dallas County houses were all texted; Collin, Denton &amp; Grayson only if they answered in the Citywide chat."
+    },
+    {
+      "id": "grayson",
+      "name": "Grayson County",
+      "menuName": "Grayson Area",
+      "center": [
+        33.7,
+        -96.58
+      ],
+      "zoom": 12,
+      "hidden": true,
+      "housesCsv": "data/grayson/houses.csv",
+      "sampleData": false,
+      "chapters": [],
+      "vacanciesCsv": "data/grayson/vacancies.csv"
     }
   ]
 }

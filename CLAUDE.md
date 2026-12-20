@@ -39,6 +39,8 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   holds all 95 houses for `worksheet.html` and `meetup.html`. Fort Worth stays first, so it's the default.
   Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 39, 42, 43) came from the owner's meetup sheet. Hillcrest Oaks
   is confirmed to be in no chapter. Dallas-area dues rates are unknown, so none are shown.
+- **Grayson County** (id `grayson`, added 2026-12-20, hidden): 3 houses (Denison, Sherman), chapters unknown.
+  Denison's and Patriot's pins/addresses look off (check_addresses flags); not changed yet.
 - **Midland–Odessa** (id `midland-odessa`, added 2026-11-21): 9 houses in Midland + Ector counties, all
   Chapter 32 (from the owner). Dues rate unknown. Re-import with
   `python3 scripts/import_oxfordvacancies.py data/midland-odessa/houses.csv Midland Ector`.
@@ -142,6 +144,13 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   no answer this week shows nothing.
 - Texting consent: all Fort Worth and Burleson houses agreed at a local meeting (reported 2026-12-03).
   Big Bend (Wichita Falls) and any new house: ask first.
+  Dallas County (2026-12-20): the owner says those houses agreed by listing their numbers on oxfordvacancies.com.
+  Dallas has its own private sheet and texting script, with different wording (details in the skill).
+- **Dallas Citywide** (first round 2026-12-20; Dallas, Collin, Denton and Grayson counties, per the Citywide chat):
+  answers go into `data/dallas/houses.csv` with the same `apply_parole.py`, so the Parole view lights up in the
+  Dallas, Collin and Denton areas. Flyer: `parole.html?region=dallas-area` (title and coverage note come from
+  `flyerName` / `flyerNote` in regions.json) → `private/dallas-open-parole-spots-<date>.png`; contacts from
+  `private/dallas-area-contacts.csv`. No public Dallas contact-numbers file or /dallas-parole page yet.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
   private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv` (the weekly robot also refreshes the
   public numbers file), then copy the fresh contacts into the sheet. `private/` is git-ignored;
