@@ -1,6 +1,6 @@
 name,address,city,state,zip,chapter,gender,beds,phone,lat,lng,parole,parole_date
 Deerfield,2001 Deerfield Dr.,Carrollton,TX,75007,24,Women,8,(972) 695-0001,32.9865001,-96.8877413,,
-Erie,3140 Delaford Dr,Carrolton,TX,75007,24,Women,7,(972) 810-0191,33.0023509,-96.8938541,,
+Erie,3140 Delaford Dr,Carrollton,TX,75007,24,Women,7,(972) 810-0191,33.0023509,-96.8938541,,
 Steamboat,221 Steamboat Dr,Coppell,TX,75019,24,Men,10,(972) 471-4242,32.9620535,-96.9984012,0,2026-12-20
 Amethyst,612 Park Bend Dr.,Dallas,TX,75081,4,Women,8,(214) 258-5710,32.9325839,-96.7223976,0,2026-12-20
 Bon Park,11137 Cotillion Dr.,Dallas,TX,75228,35,Men,10,(214) 468-4022,32.8453483,-96.6535943,,
@@ -54,9 +54,9 @@ Atreides,5302 Barcelona Dr.,Garland,TX,75043,23,Men,8,(972) 707-8288,32.8517590,
 Barcelona,5430 Barcelona Dr.,Garland,TX,75043,23,Women & Children,8,(972) 803-5101,32.8505855,-96.6279477,1,2026-12-20
 Buckingham,3205 Shenandoah Drive,Garland,TX,75042,23,Men,6,(214) 699-7435,32.9279529,-96.6773237,0,2026-12-20
 Classic,3501 Classic Drive,Garland,TX,75042,23,Women,8,(214) 501-2512,32.9158235,-96.6831457,,
-Dunaway,5431 Barcelona Dr,Garland,TX,,16,Women,7,(214) 272-3975,32.8502589,-96.6275466,,
+Dunaway,5431 Barcelona Dr,Garland,TX,75043,16,Women,7,(214) 272-3975,32.8502589,-96.6275466,,
 Firewheel,2600 Holm Drive,Garland,TX,75041,23,Women & Children,11,(469) 661-8780,32.8832688,-96.6619953,0,2026-12-20
-Highridge,437 Rollingridge Lane,Garland,TX,78705,35,Women,7,(214) 434-1963,32.8621145,-96.6354789,,
+Highridge,437 Rollingridge Lane,Garland,TX,75043,35,Women,7,(214) 434-1963,32.8621145,-96.6354789,,
 Materhorn,1813 Cripple Creek Dr.,Garland,TX,75041,34,Men,8,(972) 840-0896,32.8730871,-96.6550092,1,2026-12-20
 San Clemente,5446 Barcelona Drive,Garland,TX,75043,23,Women,8,(214) 272-7183,32.8510803,-96.6273008,,
 Wheeler,1305 W Walnut St,Garland,TX,75041,23,Men,7,(972) 999-1800,32.9164725,-96.6468376,,
@@ -90,7 +90,7 @@ Richardson,1813 Harvard Dr,Richardson,TX,75081,2,Men,7,(972) 480-8866,32.9614354
 Richland Manor,414 Sheffield Dr,Richardson,TX,75081,42,Men,8,(469) 914-5424,32.9303377,-96.7321306,,
 South Spring,111 South Spring Creek Dr.,Richardson,TX,75081,4,Men,7,(214) 258-5200,32.9440349,-96.6875622,,
 Tru North,502 Melrose Dr.,Richardson,TX,75080,3,Women,8,(214) 468-4405,32.9696730,-96.7347511,,
-Twilight,1213 Donna Drive,Richardson,TX,75808,3,Men,8,(214) 238-7424,32.9464115,-96.7591341,,
+Twilight,1213 Donna Drive,Richardson,TX,75080,3,Men,8,(214) 238-7424,32.9464115,-96.7591341,,
 Walnut Hill,1238 Delmont Dr,Richardson,TX,75080,2,Men,7,(214) 484-1361,32.9488484,-96.7613813,,
 Weldon2,1149 Midway Dr.,Richardson,TX,75081,2,Men,9,(214) 613-6835,32.9530274,-96.7057329,,
 Woodland Park,1423 Nantucket Dr,Richardson,TX,75080,2,Men,9,(214) 242-9231,32.9698465,-96.7407851,0,2026-12-20

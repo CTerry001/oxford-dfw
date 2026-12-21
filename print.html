@@ -203,7 +203,7 @@
     const pOpen = h => (pOf(h)?.open || 0) > 0;
     const spotsOf = hs => hs.reduce((n, h) => n + (pOf(h)?.open || 0), 0);
     const title = PAROLE ? `${region.name} Parole Spots`
-                         : `${region.name}${region.counties ? '' : ' Area'} Chapters`;
+                         : `${region.name}${region.counties || /Citywide/.test(region.name) ? '' : ' Area'} Chapters`;
     if (PAROLE) {
       const checked = houses.map(pOf).filter(Boolean);
       document.getElementById('s-parole').hidden = false;
