@@ -216,7 +216,8 @@
       "sampleData": false,
       "radiusKm": 200,
       "vacanciesCsv": "data/dallas/vacancies.csv",
-      "hidden": true
+      "hidden": true,
+      "openAs": "dallas-area"
     },
     {
       "id": "collin",
@@ -252,7 +253,8 @@
       "sampleData": false,
       "radiusKm": 200,
       "vacanciesCsv": "data/dallas/vacancies.csv",
-      "hidden": true
+      "hidden": true,
+      "openAs": "dallas-area"
     },
     {
       "id": "denton",
@@ -283,7 +285,8 @@
       "sampleData": false,
       "radiusKm": 200,
       "vacanciesCsv": "data/dallas/vacancies.csv",
-      "hidden": true
+      "hidden": true,
+      "openAs": "dallas-area"
     },
     {
       "id": "midland-odessa",

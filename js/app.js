@@ -39,7 +39,10 @@
   // but can still be opened directly with ?region=<id>.
   // A link with ?region= (handout QR codes, shared links) opens straight to the map; the plain
   // address shows the start window, where the visitor picks an area and what to see.
-  const urlRegion = regions.find(r => r.id === params.get('region'));
+  // Retired areas (old Dallas, Collin, Denton links on printed handouts) open their replacement ("openAs"),
+  // so there's only ever one Dallas view in the menu (owner, 2026-12-20).
+  let urlRegion = regions.find(r => r.id === params.get('region'));
+  if (urlRegion?.openAs) urlRegion = regions.find(r => r.id === urlRegion.openAs) || urlRegion;
   const startRegion = urlRegion || regions.find(r => !r.hidden) || regions[0];
   const listed = regions.filter(r => !r.hidden || r === startRegion);
   const menuName = r => r.menuName || r.name;

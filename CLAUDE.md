@@ -35,7 +35,7 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - **Dallas Citywide is ONE menu entry** (owner, 2026-12-20: "one simplified view... KISS"): id `dallas-area`, all
   98 houses of Dallas, Collin, Denton and Grayson counties (the Dallas Citywide chat's area) in `data/dallas/houses.csv`,
   with `data/dallas/counties.json` naming each house's county. The old county areas `dallas`, `collin`, `denton` are
-  hidden (no menu entry) but still open by link, because printed handouts' QR codes use them. Don't add more Dallas
+  hidden and carry `"openAs": "dallas-area"`, so old links (printed handouts' QR codes) open Dallas Citywide instead. Don't add more Dallas
   menu entries. Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 39, 42, 43) came from the owner's meetup sheet; Grayson's
   3 houses (Denison, Sherman) and Hillcrest Oaks have no chapter (gray "?" pins). Denison's and Patriot's pins/addresses
   look off (check_addresses flags); not changed yet. Dallas-area dues rates are unknown, so none are shown.
