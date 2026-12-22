@@ -32,10 +32,11 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 
 **Map defaults**
 - **Fort Worth stays first** in the area list and is what shows behind the start window. Do not change that.
-- **Dallas Citywide is ONE menu entry** (owner, 2026-12-20: "one simplified view... KISS"): id `dallas-area`, all
+- **Dallas is ONE menu entry, named just "Dallas"** (owner, 2026-12-20: "one simplified view... KISS"; 2026-12-21: not
+  "Dallas Citywide", "it should just be Dallas"): id `dallas-area`, all
   98 houses of Dallas, Collin, Denton and Grayson counties (the Dallas Citywide chat's area) in `data/dallas/houses.csv`,
   with `data/dallas/counties.json` naming each house's county. The old county areas `dallas`, `collin`, `denton` are
-  hidden and carry `"openAs": "dallas-area"`, so old links (printed handouts' QR codes) open Dallas Citywide instead. Don't add more Dallas
+  hidden and carry `"openAs": "dallas-area"`, so old links (printed handouts' QR codes) open the Dallas area instead. Don't add more Dallas
   menu entries. Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 36, 39, 42, 43) came from the owner's meetup sheet,
   corrected 2026-12-21 from the Citywide chat (Highlander, Far Hills, Merit → 22; Clover Haven → 34; Grayson's 3
   houses → 36). Hillcrest Oaks has no chapter (gray "?" pin). Denison's and Patriot's pins/addresses
@@ -147,11 +148,12 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   Big Bend (Wichita Falls) and any new house: ask first.
   Dallas County (2026-12-20): the owner says those houses agreed by listing their numbers on oxfordvacancies.com.
   Dallas has its own private sheet and texting script, with different wording (details in the skill).
-- **Dallas Citywide** (first round 2026-12-20; Dallas, Collin, Denton and Grayson counties, per the Citywide chat):
+- **Dallas parole round** (first round 2026-12-20; Dallas, Collin, Denton and Grayson counties, per the Citywide chat):
   answers go into `data/dallas/houses.csv` with the same `apply_parole.py`, so the Parole view lights up in the
-  Dallas Citywide area. Flyer: `parole.html?region=dallas-area` (optional coverage note: `flyerNote` in regions.json;
+  Dallas area. Flyer: `parole.html?region=dallas-area` (optional coverage note: `flyerNote` in regions.json;
   it describes 2026-12-20's partial round, so update or delete it next round) → `private/dallas-open-parole-spots-<date>.png`; contacts from
-  `private/dallas-area-contacts.csv`. No public Dallas contact-numbers file or /dallas-parole page yet.
+  `private/dallas-area-contacts.csv`. Public Dallas contact numbers are approved (owner, 2026-12-21: approval from all chapters in the TNRA area),
+  but no public Dallas contact-numbers file or /dallas-parole page exists yet.
 - Contacts change weekly: before every round, `python3 scripts/fetch_contacts.py data/fort-worth/houses.csv
   private/fort-worth-contacts.csv data/fort-worth/contact-phones.csv` (the weekly robot also refreshes the
   public numbers file), then copy the fresh contacts into the sheet. `private/` is git-ignored;

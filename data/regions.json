@@ -56,7 +56,7 @@
     },
     {
       "id": "dallas-area",
-      "name": "Dallas Citywide",
+      "name": "Dallas",
       "center": [
         33.1,
         -96.75
@@ -150,7 +150,7 @@
       ],
       "vacanciesCsv": "data/dallas/vacancies.csv",
       "flyerNote": "Dallas County houses were all texted; Collin, Denton &amp; Grayson only if they answered in the Citywide chat.",
-      "menuName": "Dallas Citywide"
+      "menuName": "Dallas"
     },
     {
       "id": "dallas",
