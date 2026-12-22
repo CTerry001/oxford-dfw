@@ -2,7 +2,7 @@
 
 A free, static map (GitHub Pages) showing which Oxford House **chapter** each house belongs to,
 built for the owner's Oxford House community. Live at **https://oxfordchapters.com/** (custom domain,
-registered at Porkbun; DNS points at GitHub Pages). Old address cterry001.github.io/oxford-dfw redirects there.
+registered at Porkbun; since 2026-12-21 its nameservers are Cloudflare's (free plan), which proxies to GitHub Pages). Old address cterry001.github.io/oxford-dfw redirects there.
 Repo `CTerry001/oxford-dfw`, branch `main`, root; the `CNAME` file holds the domain, so don't delete it.
 Pushing to `main` redeploys in ~1 minute.
 
@@ -207,8 +207,13 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   such API for normal pages; it relies on sitemap.xml (written with real lastmod dates by build_pages.py).
 - Search Console API (reports only, needs a Google Cloud setup by the owner): possible later, to read search numbers.
 - Traffic stats: GoatCounter (cookie-free, anonymous), added 2026-12-21. Dashboard oxfordchapters.goatcounter.com, owner-only.
+- Cloudflare (added 2026-12-21, owner's own free account) sits in front of GitHub Pages to show bot / AI-crawler traffic
+  (AI Crawl Control, Analytics). DNS lives in Cloudflare now, not Porkbun: GitHub's 4 A + 4 AAAA + `www` CNAME are proxied;
+  the 2 MX (Porkbun email forwarding), SPF and google-site-verification TXT records are DNS only. SSL/TLS mode **Full**
+  (not Flexible: redirect loop; not Full strict). **AI crawlers stay allowed**: don't turn on Cloudflare's AI-bot blocking,
+  its managed robots.txt, or Bot Fight Mode (the point of the search work is that AI tools can read the site).
   The counter script is on the public pages (index, about, privacy, terms, and every page build_pages.py writes), not on
-  the print/flyer pages. privacy.html describes what it records. Bots aren't counted (Cloudflare planned for that).
+  the print/flyer pages. privacy.html describes what it records. Bots aren't counted there (Cloudflare shows them).
 - Custom domain: oxfordchapters.com, bought Nov 2026 (Porkbun). Hosting stays on GitHub Pages (free);
   AWS was considered and isn't needed for a static site.
 
