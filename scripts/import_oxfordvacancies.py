@@ -99,6 +99,8 @@ def main(path, counties):
         if k in old:
             for f in ("chapter", "parole", "parole_date"):
                 row[f] = old[k].get(f, "")
+            if not row["beds"]:  # the site stopped listing capacity (Dec 2026): keep the count we had
+                row["beds"] = old[k].get("beds", "")
         seen.add(k)
         rows.append(row)
 

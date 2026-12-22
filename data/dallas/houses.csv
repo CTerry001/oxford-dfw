@@ -7,14 +7,14 @@ Bon Park,11137 Cotillion Dr.,Dallas,TX,75228,35,Men,10,(214) 468-4022,32.8453483
 Campbell,7314 Campbell Road,Dallas,TX,75248,4,Men,9,(214) 272-9098,32.9778244,-96.7764913,0,2026-12-20
 Catalpa,10231 Catalpa Road,Dallas,TX,75243,4,Women,7,(214) 238-0715,32.9150409,-96.7076732,1,2026-12-20
 Cloister,9906 Cloister Drive,Dallas,TX,75228,35,Women,6,(214) 774-9720,32.8306668,-96.6888158,0,2026-12-20
-Clover Haven,7109 Lanyon Dr,Dallas,TX,75227,16,Men,8,(214) 272-7659,32.7822916,-96.6980613,,
+Clover Haven,7109 Lanyon Dr,Dallas,TX,75227,34,Men,8,(214) 272-7659,32.7822916,-96.6980613,,
 Cotillion,11323 Cotillion Dr.,Dallas,TX,75228,35,Men,9,(469) 567-3740,32.8484113,-96.6528084,0,2026-12-20
 Country Club,11319 Drummond Circle,Dallas,TX,75228,35,Men,8,(214) 782-9441,32.8470939,-96.6553138,0,2026-12-20
 Dallas,726 Glendale St,Dallas,TX,75214,4,Men,8,(214) 826-4329,32.8072487,-96.7595745,,
 Electric,10410 Carry Back Circle,Dallas,TX,75229,43,Men,11,(214) 272-7749,32.8861697,-96.8725154,,
 Heather,7343 Highland Heather Lane,Dallas,TX,75248,22,Women,8,(469) 206-7900,32.9873600,-96.7789925,,
 High Meadow,12220 High Meadow Drive,Dallas,TX,75234,43,Women,7,(214) 242-8819,32.9147127,-96.8624617,,
-Highlander,7219 Highland Heather Ln.,Dallas,TX,75248,2,Men,8,(972) 803-5901,32.9876608,-96.7813364,,
+Highlander,7219 Highland Heather Ln.,Dallas,TX,75248,22,Men,8,(972) 803-5901,32.9876608,-96.7813364,,
 Junius,7317 Alto Caro Dr,Dallas,TX,75248,2,Women,7,(972) 685-5059,32.9664037,-96.7817957,,
 Lakewood 2,5406 Gaston Ave,Dallas,TX,75214,4,Men,9,(972) 803-5691,32.8041560,-96.7640164,0,2026-12-20
 Libby Lane,3233 Gus Thomasson Rd.,Dallas,TX,75228,35,Men,8,(972) 863-9889,32.8351194,-96.6610766,,
@@ -22,7 +22,7 @@ Live,2631 Peavy Road,Dallas,TX,75228,35,Women,7,(214) 238-6633,32.8206705,-96.68
 Lockhart,2439 Lockhart Avenue,Dallas,TX,75228,34,Women,7,(469) 914-0205,32.8198851,-96.6736479,1,2026-12-20
 London Fog,7003 London Fog Drive,Dallas,TX,75227,16,Men,7,(214) 377-8339,32.7629912,-96.6995083,1,2026-12-20
 Mccallum,7715 Bantry Lane,Dallas,TX,75248,4,Men,9,(214) 964-0589,32.9859641,-96.7744533,0,2026-12-20
-Merit,7347 Debbe Dr.,Dallas,TX,75252,2,Men,8,(214) 238-0662,32.9941178,-96.7762851,,
+Merit,7347 Debbe Dr.,Dallas,TX,75252,22,Men,8,(214) 238-0662,32.9941178,-96.7762851,,
 Middle Way,17912 Hillcrest Road,Dallas,TX,75252,2,Men,8,(214) 484-9541,32.9945805,-96.7842549,,
 Moreland,4607-4609 Gaston Ave.,Dallas,TX,75214,4,Women,9,(214) 915-8807,32.7977671,-96.7726702,0,2026-12-20
 Motley,3319 Santa Teresa Ave,Dallas,TX,75228,35,Men,7,(469) 372-6394,32.8297704,-96.6597609,0,2026-12-20
@@ -70,7 +70,7 @@ Lone Star,2324 Warm Springs Rd.,Mesquite,TX,75149,23,Men,6,(972) 803-5627,32.780
 Absolution,3105 Canterbury Drive,Plano,TX,75075,22,Men,7,(214) 501-3791,33.0318229,-96.7539576,,
 Canyon Valley,3344 Canyon Valley Trl,Plano,TX,75023,22,Women,7,(214) 501-4820,33.0434900,-96.7381028,1,2026-12-20
 Cross Bend,3336 Cross Bend Rd.,Plano,TX,75023,22,Men,8,(942) 599-7293,33.0489227,-96.7583337,,
-Far Hills,1029 Filmore Dr,Plano,TX,75025,2,Men,7,(469) 304-0321,33.0833724,-96.7115020,,
+Far Hills,1029 Filmore Dr,Plano,TX,75025,22,Men,7,(469) 304-0321,33.0833724,-96.7115020,,
 Mcclary,4001 McClary Dr,Plano,TX,75093,22,Men,9,(469) 626-0901,33.0452874,-96.7708347,,
 Moonglade,4521 Miami Drive,Plano,TX,75093,2,Women,8,(972) 612-1458,33.0181656,-96.7846194,,
 Rigsbee,2626 E. Park Blvd,Plano,TX,75074,22,Men,7,(972) 422-0023,33.0307526,-96.6759643,,
@@ -84,7 +84,7 @@ Lamp Post,1426 Lamp Post Lane,Richardson,TX,75080,3,Men,11,(214) 272-8943,32.945
 Lois Lane,100 S. Lois Lane,Richardson,TX,75081,42,Women,7,(972) 671-2310,32.9481515,-96.7223275,,
 Maple,410 Maple St,Richardson,TX,75081,42,Women,7,(469) 930-0143,32.9414007,-96.7283654,1,2026-12-20
 North Cotton,304 North Cottonwood Drive,Richardson,TX,75080,3,Men,8,(972) 803-5980,32.9544963,-96.7657664,0,2026-12-20
-Oak Ridge,404 Lowell Lane,Richardson,TX,75081,42,Women,8,(972) 863-9773,32.9673157,-96.7297882,,
+Oak Ridge,404 Lowell Lane,Richardson,TX,75081,42,Women,8,(972) 863-9773,32.9673157,-96.7297882,1,2026-12-21
 Pride,4112 Tabernash Lane,Richardson,TX,75080,3,Men,10,(972) 863-8626,32.9851602,-96.6447083,,
 Richardson,1813 Harvard Dr,Richardson,TX,75081,2,Men,7,(972) 480-8866,32.9614354,-96.6899191,,
 Richland Manor,414 Sheffield Dr,Richardson,TX,75081,42,Men,8,(469) 914-5424,32.9303377,-96.7321306,,
@@ -94,6 +94,6 @@ Twilight,1213 Donna Drive,Richardson,TX,75080,3,Men,8,(214) 238-7424,32.9464115,
 Walnut Hill,1238 Delmont Dr,Richardson,TX,75080,2,Men,7,(214) 484-1361,32.9488484,-96.7613813,,
 Weldon2,1149 Midway Dr.,Richardson,TX,75081,2,Men,9,(214) 613-6835,32.9530274,-96.7057329,,
 Woodland Park,1423 Nantucket Dr,Richardson,TX,75080,2,Men,9,(214) 242-9231,32.9698465,-96.7407851,0,2026-12-20
-Denison,601 West Monterey Street,Denison,TX,75020,,Men,,(903) 416-9054,33.74455349999999,-96.54377479999999,,
-North Heritage,514 Stewart Ln.,Sherman,TX,75092,,Women & Children,,(903) 771-0847,33.6604263,-96.6237271,,
-Patriot,1410 E Marseille Lane,Sherman,TX,75090,,Men,,(903) 771-4712,33.6712542,-96.6007801,,
+Denison,601 West Monterey Street,Denison,TX,75020,36,Men,,(903) 416-9054,33.74455349999999,-96.54377479999999,,
+North Heritage,514 Stewart Ln.,Sherman,TX,75092,36,Women & Children,,(903) 771-0847,33.6604263,-96.6237271,,
+Patriot,1410 E Marseille Lane,Sherman,TX,75090,36,Men,,(903) 771-4712,33.6712542,-96.6007801,,

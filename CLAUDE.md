@@ -36,8 +36,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   98 houses of Dallas, Collin, Denton and Grayson counties (the Dallas Citywide chat's area) in `data/dallas/houses.csv`,
   with `data/dallas/counties.json` naming each house's county. The old county areas `dallas`, `collin`, `denton` are
   hidden and carry `"openAs": "dallas-area"`, so old links (printed handouts' QR codes) open Dallas Citywide instead. Don't add more Dallas
-  menu entries. Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 39, 42, 43) came from the owner's meetup sheet; Grayson's
-  3 houses (Denison, Sherman) and Hillcrest Oaks have no chapter (gray "?" pins). Denison's and Patriot's pins/addresses
+  menu entries. Chapters (2, 3, 4, 16, 22, 23, 24, 34, 35, 36, 39, 42, 43) came from the owner's meetup sheet,
+  corrected 2026-12-21 from the Citywide chat (Highlander, Far Hills, Merit → 22; Clover Haven → 34; Grayson's 3
+  houses → 36). Hillcrest Oaks has no chapter (gray "?" pin). Denison's and Patriot's pins/addresses
   look off (check_addresses flags); not changed yet. Dallas-area dues rates are unknown, so none are shown.
   Fort Worth stays first, so it's the default.
 - **Midland–Odessa** (id `midland-odessa`, added 2026-11-21): 9 houses in Midland + Ector counties, all
@@ -56,8 +57,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - Without official boundaries, shaded areas are "nearest house within 2 km" territories, not convex hulls.
 
 **Beds and dues**
-- Each house's `beds` column is the bed count from oxfordvacancies.com's capacity (`cap`) field; the
-  importer fills it on every re-import.
+- Each house's `beds` column is the bed count from oxfordvacancies.com's capacity (`cap`) field. The site stopped
+  listing capacity (noticed 2026-12-21), so the importer now keeps the count already in the CSV; houses added since
+  (Grayson's 3) have no count, and the handout leaves "beds" off a chapter with none.
 - Each chapter's dues rate is `duesPerBed` in `data/regions.json`, given by the owner (Fort Worth:
   41 = $45, 18 = $40, 10/14/28/44 = $35). Chapter dues = beds × rate. The owner didn't say the period
   (monthly etc.), so don't label one. Never guess a rate for a chapter the owner hasn't given.

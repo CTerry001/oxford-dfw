@@ -252,7 +252,7 @@
       <article class="card${c.none ? ' none' : ''}">
         <div class="card-head" style="background:${c.color}">
           <h2>${c.none ? 'No chapter' : `Chapter ${esc(c.id)}`}</h2>
-          <span class="counts">${c.houses.length} house${c.houses.length > 1 ? 's' : ''} · ${bedsOf(c.houses)} beds${PAROLE
+          <span class="counts">${c.houses.length} house${c.houses.length > 1 ? 's' : ''}${bedsOf(c.houses) ? ` · ${bedsOf(c.houses)} beds` : ''}${PAROLE
             ? `<br>Parole spots open: <b>${spotsOf(c.houses)}</b>`
             : c.duesPerBed ? `<br>${money(c.duesPerBed)}/bed · Dues <b>${money(c.duesPerBed * bedsOf(c.houses))}</b>` : ''}</span>
         </div>
