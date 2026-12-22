@@ -118,6 +118,18 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - New houses on oxfordvacancies.com aren't added automatically (they need a chapter from the owner); the
   robot's log prints "NEW HOUSE?" lines.
 
+**Plain pages for search engines and AI** (owner's go-ahead 2026-12-21; plan in the git-ignored `search-fix-*.md`)
+- The map draws itself with code, which most crawlers can't read. `scripts/build_pages.py` writes the same facts as
+  plain HTML: `/fort-worth/`, `/dallas/`, `/midland-odessa/` (one per visible area), `/chapters/chapter-<n>/`,
+  `/houses/<house>-<city>/`, the parole pages `/fw-parole/` and `/dallas-parole/` (from `scripts/templates/parole.html`;
+  **edit the template, not the pages**), `404.html` and `sitemap.xml` (with real "last changed" dates).
+- **Run it after any data change** (parole answers, chapters, houses). The Monday robot runs it after the vacancy update.
+  Never hand-edit the generated folders; `houses/` and `chapters/` are rebuilt from scratch each time.
+- Public pages show house phones only; parole pages show contact numbers (approved for Fort Worth and Dallas).
+  No dues on these pages (people would read them as rent). The site address is `SITE` in the script, in one place,
+  because the owner plans to move to an easier domain someday (keep the old one with 301 redirects then).
+- Google Search Console is verified (Domain property, Porkbun TXT record, 2026-12-21). `robots.txt` welcomes all crawlers.
+
 **Site design** (owner's request, 2026-12-03: "sleek, clean and modern, additional info hidden by default")
 - Full-screen grey map with one floating panel (top sheet on phones): area picker, view tabs, search, then
   for the chapter map: chapter chips (tap to hide/show), folded "Houses, beds & dues"; for list views: a
@@ -159,14 +171,14 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   public numbers file), then copy the fresh contacts into the sheet. `private/` is git-ignored;
   contact names and cell numbers must never be committed.
 - To publish a week's answers: read the sheet's Calls tab, save it as CSV in `private/`, then
-  `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`. That writes only `parole`
+  `python3 scripts/apply_parole.py private/calls.csv data/fort-worth/houses.csv`, then `python3 scripts/build_pages.py`. That writes only `parole`
   (open spots, 0 = taken) and `parole_date` (YYYY-MM-DD), from J first, else the text reply (a yes without
   "full"/"using"/"no", the same rule as the sheet's counters). No answer or an unclear one clears the house.
 - The map shows an answer only for 14 days after its date (`Geo.parole` in js/geo.js): a small green dot on
   the pin, a line in the popup, and the **Parole** view (`?view=parole`). **The Parole view is never greyed out
   for Fort Worth** (owner, 2026-12-13; any region with `parolePage`): with no recent answers it says this week's
   answers aren't in yet. Other areas stay greyed out ("Not tracked in this area yet") until they have data.
-- **Web page `oxfordchapters.com/fw-parole/`** (`fw-parole/index.html`, owner's request 2026-12-03): only houses
+- **Web page `oxfordchapters.com/fw-parole/`** (written by `scripts/build_pages.py`, owner's request 2026-12-03): only houses
   with an open spot, with address, Call and Directions buttons, a Men/Women filter and a map folded away.
   It reads `data/fort-worth/houses.csv`, so pushing a week's answers updates it. Its phone number is each house's
   **contact phone** from `data/fort-worth/contact-phones.csv` (owner's decision 2026-12-03: show the same contact

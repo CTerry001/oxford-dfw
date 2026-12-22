@@ -1,0 +1,327 @@
+<!doctype html>
+<!-- Written by scripts/build_pages.py from scripts/templates/parole.html. Edit the template, not this file. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Open Parole Spots · Dallas Oxford Houses (updated Dec 21, 2026)</title>
+  <meta name="description" content="Oxford Houses in the Dallas area with an open parole spot this week, with contact numbers. Asked weekly.">
+  <link rel="canonical" href="https://oxfordchapters.com/dallas-parole/">
+  <meta name="theme-color" content="#f4f5f7">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="../css/style.css?v=20261221">
+  <style>
+    body { overflow-y: auto; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; padding-top: max(20px, env(safe-area-inset-top)); }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--muted); }
+    .back:hover { color: var(--text); }
+    .hero { margin: 18px 0 18px; }
+    .hero h1 { margin: 2px 0 6px; font-size: 30px; letter-spacing: -.02em; line-height: 1.1; }
+    .hero .sub { color: var(--muted); font-size: 14.5px; margin: 0; }
+    .summary { display: flex; align-items: center; gap: 12px; background: var(--green-wash); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .summary b { font-size: 30px; line-height: 1; color: var(--green); font-variant-numeric: tabular-nums; }
+    .summary span { font-size: 14px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .seg { display: inline-flex; background: var(--hover); border-radius: 999px; padding: 3px; }
+    .seg button { border: 0; background: none; padding: 5px 13px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--surface-solid); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .house { background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 4px; }
+    .top { display: flex; align-items: center; gap: 8px; }
+    .top h2 { all: unset; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+    .tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .tag.M { background: #e8eef9; color: #2c4f8f; }
+    .tag.W { background: #fbe9ef; color: #9b2c55; }
+    .tag.WC { background: #f6ecfb; color: #6d2f8f; }
+    .spots { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--green); white-space: nowrap; }
+    .addr { color: var(--muted); font-size: 14px; text-decoration: none; }
+    .addr:hover { color: var(--accent); text-decoration: underline; }
+    .actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 600;
+      border-radius: 10px; padding: 8px 12px; border: 1px solid var(--line); color: var(--text); background: var(--surface-solid); }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn svg { width: 15px; height: 15px; }
+    .meta { font-size: 12.5px; color: var(--faint); }
+    .empty { text-align: center; padding: 36px 16px; color: var(--muted); background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; }
+    .empty b { display: block; color: var(--text); font-size: 18px; margin-bottom: 4px; }
+    .more { margin-top: 16px; }
+    .mapbox { height: 340px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 6px; }
+    .pin.open { background: var(--green); }
+    .fine { font-size: 13px; color: var(--muted); }
+    .fine p { margin: 0 0 8px; }
+    @media (prefers-color-scheme: dark) {
+      .tag.M { background: #1f2a40; color: #9bb8f0; } .tag.W { background: #3a1e2a; color: #f0a2c0; } .tag.WC { background: #2f2240; color: #cfa6f0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back" href="../dallas/">← All Dallas houses</a>
+
+    <header class="hero">
+      <span class="eyebrow">Oxford House · Dallas</span>
+      <h1>Open parole spots</h1>
+      <p class="sub" id="sub">Updated Monday, December 21. Spots change every week.</p>
+    </header>
+
+    <div class="summary" id="summary"><b id="n-spots">16</b><span id="n-text">open parole spots in 16 houses</span></div>
+
+    <div class="toolbar" id="toolbar" hidden>
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-g="all" aria-pressed="true">All</button>
+        <button type="button" data-g="M" aria-pressed="false">Men</button>
+        <button type="button" data-g="W" aria-pressed="false">Women</button>
+      </div>
+    </div>
+
+    <ul class="list" id="list">
+      <li class="house" data-g="W">
+        <div class="top"><h2>Catalpa</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=10231+Catalpa+Road,+Dallas,+TX+75243" target="_blank" rel="noopener">10231 Catalpa Road, Dallas 75243</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:9728424632">Call or text (972) 842-4632</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=10231+Catalpa+Road,+Dallas,+TX+75243" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Lockhart</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=2439+Lockhart+Avenue,+Dallas,+TX+75228" target="_blank" rel="noopener">2439 Lockhart Avenue, Dallas 75228</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:4698455483">Call or text (469) 845-5483</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=2439+Lockhart+Avenue,+Dallas,+TX+75228" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>London Fog</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=7003+London+Fog+Drive,+Dallas,+TX+75227" target="_blank" rel="noopener">7003 London Fog Drive, Dallas 75227</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:2143550383">Call or text (214) 355-0383</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=7003+London+Fog+Drive,+Dallas,+TX+75227" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Rambling</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=3047+Rambling+Dr,+Dallas,+TX+75228" target="_blank" rel="noopener">3047 Rambling Dr, Dallas 75228</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:9362422379">Call or text (936) 242-2379</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=3047+Rambling+Dr,+Dallas,+TX+75228" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Silverthorne</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=2516+Silverthorne+Dr.,+Dallas,+TX+75287" target="_blank" rel="noopener">2516 Silverthorne Dr., Dallas 75287</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:4805402178">Call or text (480) 540-2178</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=2516+Silverthorne+Dr.,+Dallas,+TX+75287" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Flower Mound</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=1204+Timber+Valley+Drive,+Flower+Mound,+TX+75028" target="_blank" rel="noopener">1204 Timber Valley Drive, Flower Mound 75028</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:8174704820">Call or text (817) 470-4820</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=1204+Timber+Valley+Drive,+Flower+Mound,+TX+75028" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Barcelona</h2><span class="tag WC">W+C</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=5430+Barcelona+Dr.,+Garland,+TX+75043" target="_blank" rel="noopener">5430 Barcelona Dr., Garland 75043</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:2142977014">Call or text (214) 297-7014</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=5430+Barcelona+Dr.,+Garland,+TX+75043" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Materhorn</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=1813+Cripple+Creek+Dr.,+Garland,+TX+75041" target="_blank" rel="noopener">1813 Cripple Creek Dr., Garland 75041</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:9452849797">Call or text (945) 284-9797</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=1813+Cripple+Creek+Dr.,+Garland,+TX+75041" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Canyon Valley</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=3344+Canyon+Valley+Trl,+Plano,+TX+75023" target="_blank" rel="noopener">3344 Canyon Valley Trl, Plano 75023</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:8177152823">Call or text (817) 715-2823</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=3344+Canyon+Valley+Trl,+Plano,+TX+75023" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Beltline</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=1226+Donna+Dr,+Richardson,+TX+75080" target="_blank" rel="noopener">1226 Donna Dr, Richardson 75080</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:2143705154">Call or text (214) 370-5154</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=1226+Donna+Dr,+Richardson,+TX+75080" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Cripe</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=403+Fieldwood+Dr,+Richardson,+TX+75081" target="_blank" rel="noopener">403 Fieldwood Dr, Richardson 75081</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:9456674347">Call or text (945) 667-4347</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=403+Fieldwood+Dr,+Richardson,+TX+75081" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Harkness</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=606+Opal+Lane,+Richardson,+TX+75080" target="_blank" rel="noopener">606 Opal Lane, Richardson 75080</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:2142805708">Call or text (214) 280-5708</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=606+Opal+Lane,+Richardson,+TX+75080" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Lake Highlands</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=404+Birch+Lane,+Richardson,+TX+75081" target="_blank" rel="noopener">404 Birch Lane, Richardson 75081</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:6826996666">Call or text (682) 699-6666</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=404+Birch+Lane,+Richardson,+TX+75081" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="M">
+        <div class="top"><h2>Lamp Post</h2><span class="tag M">M</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=1426+Lamp+Post+Lane,+Richardson,+TX+75080" target="_blank" rel="noopener">1426 Lamp Post Lane, Richardson 75080</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:6823803673">Call or text (682) 380-3673</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=1426+Lamp+Post+Lane,+Richardson,+TX+75080" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Maple</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=410+Maple+St,+Richardson,+TX+75081" target="_blank" rel="noopener">410 Maple St, Richardson 75081</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:9452248994">Call or text (945) 224-8994</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=410+Maple+St,+Richardson,+TX+75081" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+      <li class="house" data-g="W">
+        <div class="top"><h2>Oak Ridge</h2><span class="tag W">W</span>
+          <span class="spots">1 spot open</span></div>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=404+Lowell+Lane,+Richardson,+TX+75081" target="_blank" rel="noopener">404 Lowell Lane, Richardson 75081</a>
+        <div class="actions">
+          <a class="btn primary" href="tel:2149440438">Call or text (214) 944-0438</a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=404+Lowell+Lane,+Richardson,+TX+75081" target="_blank" rel="noopener">Map</a>
+        </div>
+      </li>
+    </ul>
+
+    <details class="more" id="map-more" hidden>
+      <summary>Show on a map</summary>
+      <div class="mapbox" id="map"></div>
+    </details>
+
+    <details class="more">
+      <summary>How this list works</summary>
+      <div class="fine">
+        <p>Every week each house is asked whether its parole spot is open. Each house has 1 parole spot. A house can have open beds while its parole spot is taken.</p>
+        <p>Spots fill fast. <strong>Call or text the house to confirm before you go.</strong> The number shown is the house's contact person this week, as listed on oxfordvacancies.com. Open beds are on <a href="https://oxfordvacancies.com" rel="noopener">oxfordvacancies.com</a>.</p>
+        <p>Community-made. Not an official Oxford House, Inc. site. No tracking or cookies.
+          <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a></p>
+      </div>
+    </details>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="../js/geo.js?v=20261221"></script>
+  <script>
+  (async () => {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const houses = Geo.parseCsv(await fetch('../data/dallas/houses.csv').then(r => r.text()));
+    // This week's contact number per house (the one oxfordvacancies.com lists; answered far more often
+    // than the house phone). Refreshed weekly by scripts/fetch_contacts.py. Falls back to the house phone.
+    const contact = {};
+    try {
+      const r = await fetch('../data/dallas/contact-phones.csv');
+      if (r.ok) for (const c of Geo.parseCsv(await r.text())) if (c.contact_phone) contact[c.name] = c.contact_phone;
+    } catch (e) { /* no file: house phones */ }
+    const fmt = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const checked = houses.map(h => Geo.parole(h)).filter(Boolean);
+    const cityName = c => c === 'Watagua' ? 'Watauga' : c;
+    const open = houses.map(h => ({ ...h, p: Geo.parole(h) })).filter(h => h.p?.open > 0)
+      .sort((a, b) => cityName(a.city).localeCompare(cityName(b.city)) || a.name.localeCompare(b.name));
+
+    if (!checked.length) {
+      $('sub').textContent = 'Not checked recently.';
+      $('list').innerHTML = `<li class="empty"><b>No current information</b>Houses haven't been checked in the last two weeks. Try again soon, or see oxfordvacancies.com.</li>`;
+      return;
+    }
+    const latest = new Date(Math.max(...checked.map(p => p.checked)));
+    $('sub').textContent = `Updated ${fmt(latest)}. Spots change every week.`;
+    const spots = open.reduce((n, h) => n + h.p.open, 0);
+    $('summary').hidden = false;
+    $('n-spots').textContent = spots;
+    $('n-text').textContent = `open parole spot${spots === 1 ? '' : 's'} in ${open.length} house${open.length === 1 ? '' : 's'}`;
+
+    if (!open.length) {
+      $('list').innerHTML = `<li class="empty"><b>No open parole spots this week</b>Check back next week.</li>`;
+      return;
+    }
+
+    const tagFor = g => /child/i.test(g) ? ['WC', 'W+C'] : /^w/i.test(g) ? ['W', 'W'] : ['M', 'M'];
+    const phoneIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M6.6 2.5 4.4 2.8c-.8.1-1.4.8-1.4 1.6C3 11.9 8.1 17 15.6 17c.8 0 1.5-.6 1.6-1.4l.3-2.2c.1-.7-.3-1.3-.9-1.6l-2.4-1c-.6-.2-1.2 0-1.6.4l-.9 1.1a10 10 0 0 1-4.9-4.9l1.1-.9c.5-.4.6-1 .4-1.6l-1-2.4c-.3-.6-.9-1-1.6-.9Z"/></svg>';
+    const mapsUrl = h => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${h.address}, ${h.city}, TX ${h.zip}`);
+    $('list').innerHTML = open.map(h => {
+      const [cls, label] = tagFor(h.gender);
+      const phone = contact[h.name] || h.phone;
+      return `<li class="house" data-g="${cls === 'M' ? 'M' : 'W'}">
+        <div class="top"><h2>${esc(h.name)}</h2><span class="tag ${cls}">${label}</span>
+          <span class="spots">${h.p.open > 1 ? h.p.open + ' spots open' : '1 spot open'}</span></div>
+        <a class="addr" href="${mapsUrl(h)}" target="_blank" rel="noopener">${esc(h.address)}, ${esc(cityName(h.city))} ${esc(h.zip)}</a>
+        <div class="actions">
+          ${phone ? `<a class="btn primary" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${phoneIcon}Call or text ${esc(phone)}</a>` : ''}
+          <a class="btn" href="${mapsUrl(h)}" target="_blank" rel="noopener">Map</a>
+        </div>
+        ${+h.p.checked !== +latest ? `<span class="meta">Checked ${esc(h.p.when)}</span>` : ''}
+      </li>`;
+    }).join('');
+
+    // Men / Women filter
+    $('toolbar').hidden = false;
+    for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => {
+      document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      document.querySelectorAll('.house').forEach(li => { li.hidden = b.dataset.g !== 'all' && li.dataset.g !== b.dataset.g; });
+    });
+
+    // Map, built the first time it's opened
+    $('map-more').hidden = false;
+    let map;
+    $('map-more').addEventListener('toggle', () => {
+      if (map || !$('map-more').open) return;
+      map = L.map('map', { zoomControl: false });
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      const pts = open.map(h => {
+        const ll = [+h.lat, +h.lng];
+        L.marker(ll, { title: h.name, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+          html: `<div class="pin open">${h.p.open > 1 ? h.p.open : 'P'}</div>` }) })
+          .bindPopup(`<strong>${esc(h.name)}</strong><br><span class="popup-meta">${esc(h.address)}, ${esc(cityName(h.city))}</span>${
+            (contact[h.name] || h.phone) ? `<br><a href="tel:${esc(contact[h.name] || h.phone)}">${esc(contact[h.name] || h.phone)}</a>` : ''}`).addTo(map);
+        return ll;
+      });
+      // Stay zoomed on the main area; far-off houses (like Wichita Falls) are still in the list.
+      const near = pts.filter(p => Geo.distanceKm([-96.75, 33.1], [p[1], p[0]]) <= 100);
+      const view = near.length ? near : pts;
+      view.length > 1 ? map.fitBounds(view, { padding: [30, 30], maxZoom: 14 }) : map.setView(view[0], 13);
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -150,7 +150,9 @@
       ],
       "vacanciesCsv": "data/dallas/vacancies.csv",
       "flyerNote": "Dallas County houses were all texted; Collin, Denton &amp; Grayson only if they answered in the Citywide chat.",
-      "menuName": "Dallas"
+      "menuName": "Dallas",
+      "contactPhonesCsv": "data/dallas/contact-phones.csv",
+      "parolePage": "dallas-parole/"
     },
     {
       "id": "dallas",

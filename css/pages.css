@@ -1,0 +1,45 @@
+/* Plain pages written by scripts/build_pages.py (area, chapter and house pages, 404).
+   Loaded after style.css, which supplies the colors and fonts. */
+body { overflow-y: auto; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; padding-top: max(20px, env(safe-area-inset-top)); line-height: 1.5; }
+.crumbs { font-size: 14px; font-weight: 600; color: var(--muted); }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--text); text-decoration: underline; }
+.page-head { margin: 16px 0 18px; }
+.page-head h1 { margin: 2px 0 8px; font-size: 28px; letter-spacing: -.02em; line-height: 1.15; }
+.page-head p { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+.page-head .checked { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.card { background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.card h2 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; text-transform: none; color: var(--text); font-weight: 700; }
+.card p { margin: 0 0 8px; font-size: 15px; }
+.card p:last-child { margin-bottom: 0; }
+.houses { list-style: none; margin: 0; padding: 0; }
+.houses li { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.houses li:first-child { border-top: 0; padding-top: 2px; }
+.houses .name { font-weight: 700; font-size: 16px; }
+.houses .name a { color: var(--text); text-decoration: none; }
+.houses .name a:hover { text-decoration: underline; }
+.houses .line { font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
+.tag.M { background: #e8eef9; color: #2c4f8f; }
+.tag.W { background: #fbe9ef; color: #9b2c55; }
+.tag.WC { background: #f6ecfb; color: #6d2f8f; }
+.status { font-size: 14px; }
+.status .yes { color: var(--green); font-weight: 700; }
+.status .no { color: var(--muted); font-weight: 600; }
+.status .old { color: #a15c00; font-weight: 600; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.btn { display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 600;
+  border-radius: 10px; padding: 8px 12px; border: 1px solid var(--line); color: var(--text); background: var(--surface-solid); }
+.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.links { margin: 0; padding-left: 20px; font-size: 15px; }
+.links li { margin-bottom: 4px; }
+footer.site { color: var(--muted); font-size: 13px; margin-top: 22px; }
+footer.site p { margin: 0 0 6px; }
+@media (prefers-color-scheme: dark) {
+  .tag.M { background: #1f2a40; color: #9bb8f0; } .tag.W { background: #3a1e2a; color: #f0a2c0; } .tag.WC { background: #2f2240; color: #cfa6f0; }
+  .status .old { color: #f0b46a; }
+}
