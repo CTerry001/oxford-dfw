@@ -155,6 +155,8 @@ def page(path, title, description, body, crumbs=""):
   <meta name="theme-color" content="#f4f5f7">
   <link rel="stylesheet" href="/css/style.css?v={V}">
   <link rel="stylesheet" href="/css/pages.css?v={V}">
+  <!-- Anonymous visit counter: no cookies, no personal data (GoatCounter). -->
+  <script data-goatcounter="https://oxfordchapters.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
   <main class="wrap">

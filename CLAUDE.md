@@ -206,7 +206,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   publishing) sending Bing the changed pages, so the owner never submits URLs by hand. Not set up yet. Google has no
   such API for normal pages; it relies on sitemap.xml (written with real lastmod dates by build_pages.py).
 - Search Console API (reports only, needs a Google Cloud setup by the owner): possible later, to read search numbers.
-- Traffic stats: not set up. If added, use a cookie-free tool (GoatCounter or Cloudflare Web Analytics).
+- Traffic stats: GoatCounter (cookie-free, anonymous), added 2026-12-21. Dashboard oxfordchapters.goatcounter.com, owner-only.
+  The counter script is on the public pages (index, about, privacy, terms, and every page build_pages.py writes), not on
+  the print/flyer pages. privacy.html describes what it records. Bots aren't counted (Cloudflare planned for that).
 - Custom domain: oxfordchapters.com, bought Nov 2026 (Porkbun). Hosting stays on GitHub Pages (free);
   AWS was considered and isn't needed for a static site.
 
