@@ -202,6 +202,10 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - Mass-texting house contacts for chapter info: advised against (unsolicited automated SMS rules,
   poor fit). Better: ask the Texas state association or chapter officers for a roster, or add an
   opt-in "report your chapter" form.
+- IndexNow (possible future change, owner 2026-12-21): a key file on the site, plus the Monday robot (and parole
+  publishing) sending Bing the changed pages, so the owner never submits URLs by hand. Not set up yet. Google has no
+  such API for normal pages; it relies on sitemap.xml (written with real lastmod dates by build_pages.py).
+- Search Console API (reports only, needs a Google Cloud setup by the owner): possible later, to read search numbers.
 - Traffic stats: not set up. If added, use a cookie-free tool (GoatCounter or Cloudflare Web Analytics).
 - Custom domain: oxfordchapters.com, bought Nov 2026 (Porkbun). Hosting stays on GitHub Pages (free);
   AWS was considered and isn't needed for a static site.

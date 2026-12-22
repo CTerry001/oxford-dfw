@@ -188,7 +188,9 @@
     clearSelection();
     if (map.closePopup) map.closePopup();
     $('view-title').textContent = view.title;
-    document.title = `${view.title} · ${menuName(state.region)} · Oxford House`;
+    // Only a link that picks an area or view gets its own tab title; the plain address keeps the page's
+    // own title, which is what search engines show.
+    if (/[?&](region|view)=/.test(location.search)) document.title = `${view.title} · ${menuName(state.region)} · Oxford House`;
     $('list-view').hidden = !isList();
     $('chapters-view').hidden = isList();
     $('stats-more').hidden = isList();
