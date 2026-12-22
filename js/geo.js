@@ -94,13 +94,12 @@ window.Geo = (() => {
 
   // Parole spots, from the owner's weekly calls: houses.csv `parole` = open parole spots
   // (0 = taken, blank = not checked) and `parole_date` = date called (YYYY-MM-DD).
-  // Answers older than PAROLE_DAYS are treated as unknown, so stale info never shows.
-  const PAROLE_DAYS = 14;
+  // Answers stay up until the next round of texts replaces them (owner, 2026-12-21: no time limit).
+  // apply_parole.py clears a house that doesn't answer in the new round. The date always shows.
   function parole(h, today = new Date()) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(h.parole_date || '');
     if (!m || h.parole === '' || h.parole == null) return null;
     const checked = new Date(+m[1], m[2] - 1, +m[3]);
-    if ((today - checked) / 864e5 > PAROLE_DAYS) return null;
     const open = parseInt(h.parole, 10) || 0;
     const when = checked.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return { open, checked, when,

@@ -33,7 +33,6 @@ from datetime import date, datetime
 
 SITE = "https://oxfordchapters.com"  # the site's address, in this one place (a domain move changes only this)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-PAROLE_DAYS = 14   # same as Geo.parole in js/geo.js
 STALE_DAYS = 30    # same as the map's "Not updated since" warning
 TODAY = date.today()
 esc = html.escape
@@ -120,7 +119,7 @@ def load():
             v = vac.get(h["name"], {})
             p_date = to_date(h.get("parole_date"))
             parole = None
-            if p_date and h.get("parole", "") != "" and (TODAY - p_date).days <= PAROLE_DAYS:
+            if p_date and h.get("parole", "") != "":  # no time limit: kept until the next round replaces it
                 parole = {"open": int(float(h["parole"] or 0)), "date": p_date}
             updated = to_date(v.get("updated"))
             h.update(area=area, vac=v, updated=updated, parole=parole, contact=contact.get(h["name"], ""),
@@ -345,7 +344,7 @@ def parole_page(a, template):
     label = "Fort Worth &amp; Burleson" if a["id"] == "fort-worth" else esc(a["short"])
     if not asked:
         sub, items, hidden = "Not checked recently.", (
-            '      <li class="empty"><b>No current information</b>Houses haven\'t been checked in the last two weeks. '
+            '      <li class="empty"><b>No current information</b>This week\'s answers aren\'t in yet. '
             'Try again soon, or see oxfordvacancies.com.</li>'), " hidden"
     else:
         sub, hidden = f"Updated {latest:%A}, {latest:%B} {latest.day}. Spots change every week.", ""
