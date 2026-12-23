@@ -23,8 +23,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - The choices are a list in `js/views.js`. **To add a choice, add an entry there** (label, which houses
   match, the line shown per house, the summary). It's greyed out in areas without the data.
   Parole counts as tracked where the region has `parolePage`.
-- **To add an area**: a `regions.json` entry with `menuName` and `vacanciesCsv` (+ `contactPhonesCsv` only
-  if the owner OKs public contact numbers there). The weekly robot picks it up by itself.
+- **To add an area**: a `regions.json` entry with `menuName`, `vacanciesCsv` and `contactPhonesCsv`
+  (`data/<area>/contact-phones.csv`). **Every new area gets contact numbers** (owner, 2026-12-22: "done for every region
+  we add in the future"; the robot pulls fresh numbers weekly). The weekly robot picks it up by itself.
 - The panel has tabs to switch view; list views have a summary, house-type buttons and a folded list.
 - House-type buttons (owner's request, 2026-12-07): All / Men / Women / Women + Children, from `HouseTypes` in
   `js/views.js`. "Women" includes Women & Children houses; "Women + Children" shows only those. A type with no
@@ -125,7 +126,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   **edit the template, not the pages**), `404.html` and `sitemap.xml` (with real "last changed" dates).
 - **Run it after any data change** (parole answers, chapters, houses). The Monday robot runs it after the vacancy update.
   Never hand-edit the generated folders; `houses/` and `chapters/` are rebuilt from scratch each time.
-- Public pages show house phones only; parole pages show contact numbers (approved for Fort Worth and Dallas).
+- **Phone numbers everywhere (map popups and lists, plain pages, parole pages) are the contact number oxfordvacancies.com
+  lists for the house, not the house phone** (owner, 2026-12-22: house phones go unanswered). Areas without a
+  `contactPhonesCsv` fall back to the house phone. New areas always get one (see "To add an area").
   No dues on these pages (people would read them as rent). The site address is `SITE` in the script, in one place,
   because the owner plans to move to an easier domain someday (keep the old one with 301 redirects then).
 - Google Search Console is verified (Domain property, Porkbun TXT record, 2026-12-21). `robots.txt` welcomes all crawlers.

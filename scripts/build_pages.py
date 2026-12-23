@@ -16,8 +16,9 @@ Run it after anything changes: the Monday robot runs it after the vacancy update
 after publishing parole answers (scripts/apply_parole.py). It only reads data/ and rewrites the
 folders above (houses/ and chapters/ are rebuilt from scratch, so closed houses disappear).
 
-Public pages show house phones only. Parole pages show each house's contact number, which the
-owner approved for Fort Worth (2026-12-03) and Dallas (2026-12-21). Dues are left off on purpose:
+Every page shows each house's contact number (the one oxfordvacancies.com lists, refreshed weekly),
+not the house phone, which goes unanswered (owner, 2026-12-22; numbers approved for Fort Worth 2026-12-03
+and Dallas 2026-12-21). Areas without a contact-numbers file fall back to the house phone. Dues are left off on purpose:
 people would read them as rent.
 
     python3 scripts/build_pages.py
@@ -201,8 +202,9 @@ def house_item(h, show_chapter=True):
     line = [f"{esc(h['address'])}, {esc(h['city'])} {esc(h['zip'])}"]
     if show_chapter:
         line.append(chapter_link(h))
-    if h.get("phone"):
-        line.append(f'<a href="{tel(h["phone"])}">{esc(h["phone"])}</a>')
+    phone = h["contact"] or h.get("phone")  # the contact number from oxfordvacancies.com, else the house phone
+    if phone:
+        line.append(f'<a href="{tel(phone)}">{esc(phone)}</a>')
     return f"""        <li>
           <span class="name"><a href="/houses/{h['slug']}/">{esc(h['name'])}</a><span class="tag {cls}">{label}</span></span>
           <span class="line">{' · '.join(line)}</span>
@@ -261,7 +263,7 @@ def area_page(a, chapters_in_area):
     </section>"""
     title = f"Oxford House openings in the {a['name']}, TX" + (f" (updated {short_date(a['pulled'])})" if a["pulled"] else "")
     desc = (f"All {len(hs)} Oxford Houses (sober living) in the {a['name']}, Texas, with this week's openings, "
-            f"parole spots, addresses and house phones. Updated weekly.")
+            f"parole spots, addresses and phone numbers. Updated weekly.")
     return page(f"/{a['slug']}/", title, desc, body, f' › <a href="/{a["slug"]}/">{esc(a["short"])}</a>')
 
 
@@ -282,7 +284,7 @@ def chapter_page(cid, hs, a):
       </ul>
     </section>"""
     title = f"Oxford House Chapter {cid} ({a['short']}, TX): houses and openings"
-    desc = f"The {len(hs)} Oxford Houses in Chapter {cid} ({', '.join(cities)}), with this week's openings and house phones."
+    desc = f"The {len(hs)} Oxford Houses in Chapter {cid} ({', '.join(cities)}), with this week's openings and phone numbers."
     return page(f"/chapters/chapter-{cid}/", title, desc, body,
                 f' › <a href="/{a["slug"]}/">{esc(a["short"])}</a> › Chapter {esc(cid)}')
 
@@ -292,7 +294,9 @@ def house_page(h, same_chapter):
     _, kind, _ = type_tag(h["gender"])
     facts = [("House for", kind),
              ("Address", f'<a href="{maps_url(h)}" rel="noopener">{esc(h["address"])}, {esc(h["city"])}, TX {esc(h["zip"])}</a>')]
-    if h.get("phone"):
+    if h["contact"]:
+        facts.append(("Call or text", f'<a href="{tel(h["contact"])}">{esc(h["contact"])}</a>'))
+    elif h.get("phone"):
         facts.append(("House phone", f'<a href="{tel(h["phone"])}">{esc(h["phone"])}</a>'))
     facts.append(("Chapter", chapter_link(h)))
     facts.append(("Area", f'<a href="/{a["slug"]}/">{esc(a["name"])}</a>'))
@@ -331,7 +335,7 @@ def house_page(h, same_chapter):
 {other_html}"""
     title = f"Oxford House {h['name']} · {h['city']}, TX · openings and phone"
     desc = (f"Oxford House {h['name']}: {kind.lower().replace('&amp;', 'and')} sober living at {h['address']}, {h['city']}, TX "
-            f"{h['zip']}. Chapter {h.get('chapter') or 'unknown'}. This week's openings and house phone.")
+            f"{h['zip']}. Chapter {h.get('chapter') or 'unknown'}. This week's openings and phone number.")
     return page(f"/houses/{h['slug']}/", title, desc, body,
                 f' › <a href="/{a["slug"]}/">{esc(a["short"])}</a> › {esc(h["name"])}')
 

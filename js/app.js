@@ -384,8 +384,8 @@
       <br><a class="popup-meta" href="${esc(maps)}" target="_blank" rel="noopener">${esc(addr)}</a>
       ${vacancyLine(h)}
       ${paroleLine(h)}
-      ${h.contactPhone ? `<br><span class="popup-meta">Call or text</span> ${telLink(h.contactPhone)}` : ''}
-      ${h.phone ? `<br><span class="popup-meta">House phone</span> ${telLink(h.phone)}` : ''}`;
+      ${h.contactPhone ? `<br><span class="popup-meta">Call or text</span> ${telLink(h.contactPhone)}`
+        : h.phone ? `<br><span class="popup-meta">House phone</span> ${telLink(h.phone)}` : ''}`;
   }
 
   function vacancyLine(h) {
