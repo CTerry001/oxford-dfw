@@ -278,11 +278,23 @@
     const sum = v.summary ? v.summary(houses, state.region, state.houses)
       : { big: houses.length, text: `house${houses.length === 1 ? '' : 's'}` };
     if (state.near) sum.text += ` ${nearLabel()}`;
+    // ZIP search in Vacancies/Parole: name the nearby houses this view leaves out, so a house
+    // that's full this week isn't mistaken for missing (owner, 2026-12-27: Periscope in 76137).
+    if (state.near && isList()) {
+      const others = state.houses.filter(h => nearOk(h) && genderOk(h) && !v.match(h))
+        .sort((a, b) => a.nearMi - b.nearMi);
+      if (others.length) {
+        const names = others.slice(0, 6).map(h => h.name).join(', ') + (others.length > 6 ? ` and ${others.length - 6} more` : '');
+        const why = v.id === 'parole' ? 'no open parole spot reported' : 'no vacancy listed';
+        sum.also = `Also ${nearLabel()}, ${why}: ${names}. See them under All houses.`;
+      }
+    }
     const link = v.link?.(state.region);
     $('view-summary').innerHTML = `
       <div class="summary-top"><b>${esc(sum.big)}</b><span>${esc(sum.text)}</span></div>
       ${sum.note ? `<p>${esc(sum.note)}</p>` : ''}
       ${sum.warn ? `<p class="warn">${esc(sum.warn)}</p>` : ''}
+      ${sum.also ? `<p class="summary-also">${esc(sum.also)}</p>` : ''}
       ${link ? `<a class="summary-link" href="${esc(link.href)}">${esc(link.text)}</a>` : ''}`;
     const filtered = state.type.id !== 'all';
     $('list-summary').textContent = !houses.length ? 'No houses match'
