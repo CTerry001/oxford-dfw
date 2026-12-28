@@ -63,7 +63,7 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   listing capacity (noticed 2026-12-21), so the importer now keeps the count already in the CSV; houses added since
   (Grayson's 3) have no count, and the handout leaves "beds" off a chapter with none.
 - Each chapter's dues rate is `duesPerBed` in `data/regions.json`, given by the owner (Fort Worth:
-  41 = $45, 18 = $40, 10/14/28/44 = $35). Chapter dues = beds × rate. The owner didn't say the period
+  41 = $45, 18 = $40, 28 = $55 (updated 2026-12-27), 10/14/44 = $35). Chapter dues = beds × rate. The owner didn't say the period
   (monthly etc.), so don't label one. Never guess a rate for a chapter the owner hasn't given.
 - The map's chapter list and the handout show houses, beds, and dues per chapter; the handout lists each
   house's bed count before its M/W tag.
