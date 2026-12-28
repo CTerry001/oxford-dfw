@@ -26,7 +26,9 @@
     selected: null,
     view: null,            // one of window.Views (js/views.js)
     type: HouseTypes[0],   // list views: All / Men / Women / Women + Children (js/views.js)
+    near: null,            // ZIP search: { zip, pt: [lng, lat], mi } (0 mi = that ZIP only)
   };
+  const NEAR_MILES = [0, 5, 10, 25];  // ZIP search distance buttons; 5 mi is the default
   let activeIdx = -1, currentResults = [];  // search results state
   const UNASSIGNED = '?';
   const TERRITORY_KM = 2;
@@ -170,13 +172,18 @@
     if (state.spill.length) $('area-note').textContent += ' Also: ' + state.spill
       .map(x => `Chapter ${x.ch} has ${x.n} more house${x.n === 1 ? '' : 's'} in ${x.county} County`).join('; ') + '.';
     $('search').value = '';
+    state.near = null;
     applyView(viewId, { updateUrl });
   }
 
   // ---- Views (js/views.js): which houses show, and how ----
   const isList = () => !!state.view?.match;
+  // The panel shows a house list in the list views, and in any view while a ZIP search is on.
+  const showList = () => isList() || !!state.near;
   const genderOk = h => state.type.match(h.gender || '');
-  const shownHouses = () => isList() ? state.houses.filter(h => state.view.match(h) && genderOk(h)) : state.houses;
+  const nearOk = h => !state.near || h.zip === state.near.zip || (state.near.mi > 0 && h.nearMi <= state.near.mi);
+  const shownHouses = () => state.houses.filter(h =>
+    (!isList() || state.view.match(h)) && (!showList() || genderOk(h)) && nearOk(h));
   const viewOk = v => v.available(state.houses, state.region);
   const reason = v => typeof v.unavailable === 'function' ? v.unavailable(state.houses, state.region) : (v.unavailable || 'Not available here');
 
@@ -191,13 +198,14 @@
     // Only a link that picks an area or view gets its own tab title; the plain address keeps the page's
     // own title, which is what search engines show.
     if (/[?&](region|view)=/.test(location.search)) document.title = `${view.title} · ${menuName(state.region)} · Oxford House`;
-    $('list-view').hidden = !isList();
+    $('list-view').hidden = !showList();
     $('chapters-view').hidden = isList();
     $('stats-more').hidden = isList();
     renderTabs();
     renderTypes();
     drawLayers();
-    if (isList()) renderList();
+    if (showList()) renderList();
+    renderNear();
     if (fit) fitShown();
     if (updateUrl) setUrl();
     renderResults($('search').value);
@@ -222,12 +230,19 @@
   // Frame the view on the region itself, so a far-off house (e.g. Wichita Falls) doesn't zoom the
   // whole map out.
   function fitShown() {
+    if (state.near) {  // ZIP search: frame the houses found, or the ZIP itself if none
+      const pts = shownHouses().map(h => [h.pt[1], h.pt[0]]);
+      if (pts.length > 1) map.fitBounds(pts, { ...panelPad(), maxZoom: 14, animate: false });
+      else map.setView(pts[0] || [state.near.pt[1], state.near.pt[0]], 13, { animate: false });
+      return;
+    }
     const center = [state.region.center[1], state.region.center[0]];
     const near = shownHouses().filter(h => Geo.distanceKm(center, h.pt) <= (state.region.radiusKm || 60))
       .map(h => [h.pt[1], h.pt[0]]);
-    if (near.length > 1) map.fitBounds(near, { ...panelPad(), maxZoom: 14 });
-    else if (near.length) map.setView(near[0], 13);
-    else map.setView(state.region.center, state.region.zoom);
+    // No animation: a zoom still running would swallow the next one (e.g. a ZIP search right after loading).
+    if (near.length > 1) map.fitBounds(near, { ...panelPad(), maxZoom: 14, animate: false });
+    else if (near.length) map.setView(near[0], 13, { animate: false });
+    else map.setView(state.region.center, state.region.zoom, { animate: false });
   }
 
   function setUrl() {
@@ -236,6 +251,8 @@
     url.searchParams.set('view', state.view.id);
     if (isList() && state.type.id !== 'all') url.searchParams.set('type', state.type.id); else url.searchParams.delete('type');
     if (state.selected) url.searchParams.set('house', state.selected.slug); else url.searchParams.delete('house');
+    if (state.near) { url.searchParams.set('zip', state.near.zip); url.searchParams.set('mi', state.near.mi); }
+    else { url.searchParams.delete('zip'); url.searchParams.delete('mi'); }
     history.replaceState(null, '', url);
   }
 
@@ -256,8 +273,11 @@
 
   function renderList() {
     const v = state.view;
-    const houses = shownHouses().sort(v.sort || ((a, b) => a.name.localeCompare(b.name)));
-    const sum = v.summary ? v.summary(houses, state.region, state.houses) : { big: houses.length, text: 'houses' };
+    const houses = shownHouses().sort(state.near ? (a, b) => a.nearMi - b.nearMi
+      : v.sort || ((a, b) => a.name.localeCompare(b.name)));
+    const sum = v.summary ? v.summary(houses, state.region, state.houses)
+      : { big: houses.length, text: `house${houses.length === 1 ? '' : 's'}` };
+    if (state.near) sum.text += ` ${nearLabel()}`;
     const link = v.link?.(state.region);
     $('view-summary').innerHTML = `
       <div class="summary-top"><b>${esc(sum.big)}</b><span>${esc(sum.text)}</span></div>
@@ -270,13 +290,16 @@
     if (filtered) $('view-summary').insertAdjacentHTML('beforeend', `<p class="summary-filter">Showing ${esc(state.type.noun)} only</p>`);
     $('house-list').innerHTML = houses.map((h, i) => {
       const phone = h.contactPhone || h.phone;
+      const ch = state.chapters.get(h.chapter)?.info.name;
+      const detail = v.detail ? v.detail(h) : (h.chapter === UNASSIGNED ? 'No chapter yet' : ch || '');
+      const dist = state.near ? (h.zip === state.near.zip ? 'in this ZIP' : `${h.nearMi.toFixed(1)} mi away`) : '';
       const vac = h.vacancy && v.id === 'vacancies'
         ? (h.vacancy.stale ? `<span class="warn">Not updated since ${esc(h.vacancy.when || 'unknown')}</span>` : `Updated ${esc(h.vacancy.when)}`) : '';
       return `<li data-i="${i}">
         <div class="hl-top"><button type="button" class="hl-name">${esc(h.name)}</button>
           <span class="tag ${tagClass(h)}">${esc(tagOf(h))}</span></div>
-        <div class="hl-detail">${esc(v.detail ? v.detail(h) : '')}</div>
-        <div class="hl-meta">${esc([h.address, h.city].filter(Boolean).join(', '))}${vac ? ' · ' + vac : ''}</div>
+        <div class="hl-detail">${esc(detail)}</div>
+        <div class="hl-meta">${esc([h.address, h.city, h.zip].filter(Boolean).join(', '))}${dist ? ' · ' + esc(dist) : ''}${vac ? ' · ' + vac : ''}</div>
         ${phone ? `<div class="hl-call">${telLink(phone, (h.contactPhone ? 'Call or text ' : 'Call ') + phone)}</div>` : ''}
       </li>`;
     }).join('');
@@ -296,6 +319,7 @@
       clearSelection();
       drawLayers();
       renderList();
+      renderNear();
       fitShown();
       setUrl();
       renderResults($('search').value);
@@ -475,6 +499,7 @@
       prev.marker.setIcon(iconFor(prev));
     }
     // A house this view doesn't show (e.g. from an old link): switch to the full map first.
+    if (state.near && !shownHouses().includes(h)) clearNear({ fit: false });
     if (isList() && !shownHouses().includes(h)) applyView('all', { fit: false });
     state.selected = h;
     const ch = state.chapters.get(h.chapter);
@@ -522,7 +547,12 @@
 
   // ---- Search ----
   const searchInput = $('search');
-  searchInput.addEventListener('input', () => renderResults(searchInput.value));
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim();
+    if (/^\d{5}$/.test(q)) { if (q !== state.near?.zip) setNear(q); }
+    else if (state.near) clearNear({ keepText: true });
+    renderResults(searchInput.value);
+  });
   searchInput.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -532,13 +562,14 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (currentResults.length) selectHouse(currentResults[Math.max(activeIdx, 0)]);
-      else if (searchInput.value.trim()) lookupAddress(searchInput.value.trim());
+      else if (searchInput.value.trim() && !state.near) lookupAddress(searchInput.value.trim());
     } else if (e.key === 'Escape') {
-      searchInput.value = ''; renderResults('');
+      searchInput.value = ''; if (state.near) clearNear(); renderResults('');
     }
   });
 
   function renderResults(q) {
+    if (state.near) q = '';  // a ZIP search shows its houses in the panel list instead
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     currentResults = terms.length
       ? shownHouses().filter(h => {
@@ -559,7 +590,7 @@
       li.addEventListener('click', () => selectHouse(currentResults[+li.dataset.i])));
 
     const btn = $('lookup-btn');
-    btn.hidden = !q.trim() || isList();
+    btn.hidden = !q.trim() || isList() || /^\d{1,5}$/.test(q.trim());
     btn.textContent = `Which chapter is “${q.trim()}” in? (look up address)`;
   }
 
@@ -568,6 +599,71 @@
   }
 
   $('lookup-btn').addEventListener('click', () => lookupAddress(searchInput.value.trim()));
+
+  // ---- ZIP search: houses in a ZIP and around it, in every view (owner, 2026-12-27) ----
+  // The ZIP's middle is the average of this area's houses in that ZIP; a ZIP with no houses is
+  // looked up on OpenStreetMap. Each house gets its distance, and the list is sorted nearest first.
+  let nearSeq = 0;  // so a slow ZIP lookup doesn't win over what the visitor typed since
+  async function setNear(zip, mi = 5) {
+    const seq = ++nearSeq;
+    const inZip = state.houses.filter(h => h.zip === zip);
+    let pt = inZip.length ? [inZip.reduce((t, h) => t + h.pt[0], 0) / inZip.length,
+                             inZip.reduce((t, h) => t + h.pt[1], 0) / inZip.length] : null;
+    if (!pt) {
+      try {
+        const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({
+          postalcode: zip, country: 'us', format: 'json', limit: '1' });
+        const [hit] = await fetch(url, { headers: { Accept: 'application/json' } }).then(r => r.json());
+        if (hit) pt = [parseFloat(hit.lon), parseFloat(hit.lat)];
+      } catch { /* offline: fall through */ }
+    }
+    if (seq !== nearSeq) return;
+    if (!pt) { showSelection({ title: `ZIP ${zip}`, chapter: 'ZIP code not found', note: 'Check the ZIP code and try again.' }); return; }
+    for (const h of state.houses) h.nearMi = Geo.distanceKm(pt, h.pt) / 1.609;
+    state.near = { zip, pt, mi: NEAR_MILES.includes(mi) ? mi : 5 };
+    nearChanged();
+  }
+
+  function clearNear({ keepText = false, fit = true } = {}) {
+    nearSeq++;
+    state.near = null;
+    if (!keepText) searchInput.value = '';
+    nearChanged({ fit });
+  }
+
+  function nearChanged({ fit = true } = {}) {
+    clearSelection();
+    if (map.closePopup) map.closePopup();
+    $('list-view').hidden = !showList();
+    drawLayers();
+    if (showList()) renderList();
+    // Computers: unfold the list. Phones keep it folded so the map stays in view (tap to open).
+    if (state.near && innerWidth > 720) $('list-more').open = true;
+    renderNear();
+    if (fit) fitShown();
+    setUrl();
+    renderResults(searchInput.value);
+  }
+
+  const nearLabel = () => !state.near ? '' : state.near.mi ? `within ${state.near.mi} mi of ${state.near.zip}` : `in ZIP ${state.near.zip}`;
+
+  function renderNear() {
+    const box = $('near');
+    box.hidden = !state.near;
+    if (!state.near) return;
+    const n = shownHouses().length;
+    box.innerHTML = `
+      <div class="near-top"><span>Houses near <b>${esc(state.near.zip)}</b></span>
+        <button type="button" class="near-clear" aria-label="Clear ZIP search">Clear ✕</button></div>
+      <div class="seg" role="group" aria-label="How far">${NEAR_MILES.map(mi =>
+        `<button type="button" data-mi="${mi}" aria-pressed="${mi === state.near.mi}">${mi ? mi + ' mi' : 'ZIP only'}</button>`).join('')}</div>
+      ${n ? '' : `<p class="warn">No houses ${esc(nearLabel())} in this view. Try a wider distance.</p>`}`;
+    box.querySelector('.near-clear').addEventListener('click', () => clearNear());
+    box.querySelectorAll('[data-mi]').forEach(b => b.addEventListener('click', () => {
+      state.near.mi = +b.dataset.mi;
+      nearChanged();
+    }));
+  }
 
   // Geocode any address with OpenStreetMap Nominatim and work out its chapter.
   async function lookupAddress(q) {
@@ -641,6 +737,10 @@
   // ---- Start (last, so every helper above is ready) ----
   select.value = startRegion.id;
   await loadRegion(startRegion, params.get('view') || 'all', { updateUrl: !!urlRegion });
+  if (/^\d{5}$/.test(params.get('zip') || '')) {
+    searchInput.value = params.get('zip');
+    await setNear(params.get('zip'), params.has('mi') ? +params.get('mi') : 5);
+  }
   if (params.get('house')) {
     const h = state.houses.find(h => h.slug === params.get('house'));
     if (h) selectHouse(h);

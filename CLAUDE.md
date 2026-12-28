@@ -27,6 +27,10 @@ can get the new page with old files and see a broken, unstyled page (happened 20
   (`data/<area>/contact-phones.csv`). **Every new area gets contact numbers** (owner, 2026-12-22: "done for every region
   we add in the future"; the robot pulls fresh numbers weekly). The weekly robot picks it up by itself.
 - The panel has tabs to switch view; list views have a summary, house-type buttons and a folded list.
+- **ZIP search** (owner's request, 2026-12-27; old oxfordvacancies.com filtered by ZIP): typing a 5-digit ZIP in the search box,
+  in any view, shows the houses in that ZIP and around it on the map and as a list sorted nearest first, with buttons
+  ZIP only / 5 / 10 / 25 mi (default 5) and Clear. The ZIP's middle is the average of the area's houses in it, else an
+  OpenStreetMap lookup. Goes in the link as `&zip=76110&mi=5`. The list unfolds on computers, stays folded on phones.
 - House-type buttons (owner's request, 2026-12-07): All / Men / Women / Women + Children, from `HouseTypes` in
   `js/views.js`. "Women" includes Women & Children houses; "Women + Children" shows only those. A type with no
   houses in the area is hidden. The choice goes in the link as `&type=men|women|women-children`.
