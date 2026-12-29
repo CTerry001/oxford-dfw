@@ -57,7 +57,9 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 
 **Chapter data**
 - Chapter numbers come **only from the owner**. Never guess or infer a house's chapter.
-  Fort Worth chapters: 10, 14, 18, 28, 41, 44. Chapters can share a neighborhood (10 and 28 both
+  Fort Worth chapters: 10, 14, 18, 28, 41, 44.
+  **Coming:** Shinedown, a Women & Children ("Mommy and me") house, joins **Chapter 28** in January 2027 (owner, 2026-12-27).
+  Add it when it shows up on oxfordvacancies.com (the robot's "NEW HOUSE?" line) or the owner gives the address. Chapters can share a neighborhood (10 and 28 both
   cover the southwest), and a chapter can include a distant house (41 includes Big Bend, Wichita Falls).
 - A house with no chapter yet stays blank in the CSV (it shows as a gray "?" pin).
 - Without official boundaries, shaded areas are "nearest house within 2 km" territories, not convex hulls.
