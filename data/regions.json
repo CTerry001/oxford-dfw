@@ -297,7 +297,7 @@
     },
     {
       "id": "midland-odessa",
-      "name": "Midland\u2013Odessa",
+      "name": "Midland–Odessa",
       "center": [
         31.952,
         -102.2222
@@ -313,6 +313,29 @@
         }
       ],
       "vacanciesCsv": "data/midland-odessa/vacancies.csv"
+    },
+    {
+      "id": "waco",
+      "name": "Waco",
+      "menuName": "Waco",
+      "center": [
+        31.555,
+        -97.15
+      ],
+      "zoom": 12,
+      "radiusKm": 40,
+      "housesCsv": "data/waco/houses.csv",
+      "sampleData": false,
+      "chapters": [
+        {
+          "id": "33",
+          "name": "Chapter 33",
+          "color": "#2e5eaa"
+        }
+      ],
+      "vacanciesCsv": "data/waco/vacancies.csv",
+      "contactPhonesCsv": "data/waco/contact-phones.csv",
+      "parolePage": "waco-parole/"
     }
   ]
 }

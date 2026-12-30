@@ -28,7 +28,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898273+github-actions[bot]@users.noreply.github.com"
           git add data/*/vacancies.csv data/*/contact-phones.csv data/*/houses.csv
-          git add -A fort-worth dallas midland-odessa chapters houses fw-parole dallas-parole 404.html sitemap.xml
+          git add -A   # every area's generated pages (scripts/build_pages.py), including areas added later
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Weekly vacancy update ($(date -u +%Y-%m-%d))"
           git push

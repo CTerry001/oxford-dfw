@@ -1,0 +1,5 @@
+name,address,city,state,zip,chapter,gender,beds,phone,lat,lng,parole,parole_date
+Lake Haven,1701 Baylor Ave,Waco,TX,76706,33,Men,,(254) 294-8113,31.5372527,-97.1312973,,
+Marble,1307 Marble Dr.,Waco,TX,76705,33,Men,,(254) 300-5629,31.5988589,-97.1031449,,
+New Road,8240 Forest Ridge Dr.,Waco,TX,76712,33,Women,,(254) 294-8057,31.5148277,-97.2229013,1,2026-12-29
+Sanger,628 N 22nd St.,Waco,TX,76707,33,Women,,(254) 262-8192,31.5471391,-97.1527704,0,2026-12-29

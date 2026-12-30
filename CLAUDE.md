@@ -50,6 +50,11 @@ can get the new page with old files and see a broken, unstyled page (happened 20
 - **Midland–Odessa** (id `midland-odessa`, added 2026-11-21): 9 houses in Midland + Ector counties, all
   Chapter 32 (from the owner). Dues rate unknown. Re-import with
   `python3 scripts/import_oxfordvacancies.py data/midland-odessa/houses.csv Midland Ector`.
+- **Waco** (id `waco`, added 2026-12-29 at the owner's request): the 4 houses oxfordvacancies.com lists in McLennan County
+  (Lake Haven, Marble, New Road, Sanger; none in nearby counties). All **Chapter 33** (owner, 2026-12-29). Contact numbers,
+  vacancies and a parole page `waco-parole/` (owner adds parole answers from the weekend of 2027-01-02). Lake Haven's and
+  Sanger's pins sit on corner streets (check_addresses flags); addresses are right. Re-import with
+  `python3 scripts/import_oxfordvacancies.py data/waco/houses.csv McLennan`.
 - A region can be hidden with `"hidden": true` (no dropdown entry; opens only via `?region=<id>`). Use
   that for any new area until the owner supplies its chapters, and un-hide only when they say so.
 - `meetup.html?region=<id>&text=<phone>` prints a one-page names-only sheet with chapter boxes for
